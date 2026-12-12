@@ -38,9 +38,9 @@ modellt tanítani.
 ```mermaid
 flowchart LR
     S["Különálló modellek<br>a többi seeden"] --> L["Megosztási veszteség<br>a validációs halmazon"]
-    H["Hard sharing a többi seeden<br>gradiensméréssel"] --> L
+    H["Hard sharing<br>a többi seeden<br>gradiensméréssel"] --> L
     H --> C["Átlagos gradiens-koszinusz<br>taskpáronként"]
-    C --> G["Egyezési csoportok"]
+    C --> G["Csoportok a<br>gradiens-egyezés szerint"]
     G --> K["Kiosztás 4 hálózatra"]
     L --> K
     K --> T["Tanítás a kiosztott<br>hálózatokkal"]
@@ -85,8 +85,9 @@ ellenőrizendő állításokat, majd ezeket új seedeken vizsgáltuk.
 
 ```mermaid
 flowchart LR
-    D["Fejlesztési futás<br>01–08, seed 0–9"] --> R["Konszenzus-szabály<br>a validációs eredmények alapján"]
-    R --> C["Állítások rögzítése<br>config.yaml"]
+    D["Fejlesztési futás<br>01–08, seed 0–9"] --> E["Az eredeti kiosztás<br>3 seedben instabil"]
+    E --> K["Konszenzusos kiosztás"]
+    K --> C["Állítások rögzítése<br>config.yaml"]
     C --> M["Megerősítő futás<br>09, seed 10–19"]
 ```
 
