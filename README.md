@@ -35,6 +35,17 @@ Az eljárás a hálózatok számát rögzíti (itt 4), és két mérésből dön
 hálózatot. Mindkét mérés a kiírás által amúgy is előírt alapmodellekből származik, így a döntéshez nem kell további
 modellt tanítani.
 
+```mermaid
+flowchart LR
+    S["Különálló modellek<br>a többi seeden"] --> L["Megosztási veszteség<br>a validációs halmazon"]
+    H["Hard sharing a többi seeden<br>gradiensméréssel"] --> L
+    H --> C["Átlagos gradiens-koszinusz<br>taskpáronként"]
+    C --> G["Egyezési csoportok"]
+    G --> K["Kiosztás 4 hálózatra"]
+    L --> K
+    K --> T["Tanítás a kiosztott<br>hálózatokkal"]
+```
+
 Az első mérés a gradiensek egyezése. A hard sharing modell tanításának első felében minden 5. lépésben taskonként 64
 képen kiszámítjuk a közös paraméterekre vett gradienseket és ezek páronkénti koszinuszát. A taskpárok átlagos
 koszinuszából robusztus z-értéket képzünk (medián és 1,4826·MAD), a 3-nál nagyobb z-értékű párok összekapcsolódnak, és
@@ -68,6 +79,16 @@ a 66 taskpárt 5 seeden tanítottuk.
 
 A számok a `results/tables` könyvtár fájljaiból származnak, az ott közölt kerekítéssel. Az ACC és az AUC a 12 task
 átlaga a hivatalos teszthalmazon; a különbségek százalékpontban értendők.
+
+A vizsgálat két lépésben készült: a fejlesztési futás eredményei alapján rögzítettük a kiosztás szabályát és az
+ellenőrizendő állításokat, majd ezeket új seedeken vizsgáltuk.
+
+```mermaid
+flowchart LR
+    D["Fejlesztési futás<br>01–08, seed 0–9"] --> R["Konszenzus-szabály<br>a validációs eredmények alapján"]
+    R --> C["Állítások rögzítése<br>config.yaml"]
+    C --> M["Megerősítő futás<br>09, seed 10–19"]
+```
 
 ### Megerősítő futás (`09_megerosites.ipynb`)
 
