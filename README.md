@@ -4,6 +4,11 @@ A MedMNIST 12 kétdimenziós képosztályozási feladatának közös tanítása 
 modellektől a teljes megosztásig terjedő megoldásokat hasonlítja össze, és egy validáción alapuló eljárást ad arra,
 hogy rögzített számú hálózat mellett mely taskok osztozzanak egy hálózaton.
 
+<p align="center"><img src="https://raw.githubusercontent.com/MedMNIST/MedMNIST/main/assets/medmnistv2.jpg" width="900"></p>
+
+*A MedMNIST v2 adatkészletei ([Yang et al., 2023](https://doi.org/10.1038/s41597-022-01721-8)). A projekt a felső két
+sor 12 kétdimenziós adatkészletét használja.*
+
 ## Összefoglaló
 
 Ha több feladatot egyetlen hálózat tanul, a paraméterszám gyakorlatilag független lesz a taskok számától, a közös
