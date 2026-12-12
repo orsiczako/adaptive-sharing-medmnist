@@ -2,7 +2,9 @@
 
 A MedMNIST 12 kétdimenziós képosztályozási feladatának közös tanítása ResNet-18 hálózattal. A projekt a különálló
 modellektől a teljes megosztásig terjedő megoldásokat hasonlítja össze, és egy validáción alapuló eljárást ad arra,
-hogy rögzített számú hálózat mellett mely taskok osztozzanak egy hálózaton.
+hogy rögzített számú hálózat mellett mely taskok osztozzanak egy hálózaton. A gyakorlatban ez azt jelenti, hogy a 12
+különálló modell helyett 4 hálózat is elég: új seedeken ezek a paraméterek harmadával valamivel pontosabbak is voltak,
+a kiosztáshoz pedig a különálló és a hard sharing alapmodelleken túl nem kell további modellt tanítani.
 
 <p align="center"><img src="https://raw.githubusercontent.com/MedMNIST/MedMNIST/main/assets/medmnistv2.jpg" width="900"></p>
 
