@@ -23,3 +23,31 @@ pedig a TAG szerinti felosztással szemben (0,5, illetve 1 pontos margóval).
 
 *A megosztás szerkezetei 3 task (A, B, C) esetén: szürkével a közös, színesen a taskspecifikus részek. A projekt saját
 eljárása a csoportosítás egy formája.*
+
+## A konszenzusos hálózatkiosztás
+
+Az eljárás a hálózatok számát rögzíti (itt 4), és két mérésből dönti el, mely taskok kapnak saját vagy közös
+hálózatot. Mindkét mérés a kiírás által amúgy is előírt alapmodellekből származik, így a döntéshez nem kell további
+modellt tanítani.
+
+Az első mérés a gradiensek egyezése. A hard sharing modell tanításának első felében minden 5. lépésben taskonként 64
+képen kiszámítjuk a közös paraméterekre vett gradienseket és ezek páronkénti koszinuszát. A taskpárok átlagos
+koszinuszából robusztus z-értéket képzünk (medián és 1,4826·MAD), a 3-nál nagyobb z-értékű párok összekapcsolódnak, és
+az összefüggő taskok egy-egy csoportot alkotnak, amely saját hálózatot kap. A második mérés a megosztási veszteség,
+vagyis az, hogy egy task a validációs halmazon mennyivel pontosabb a különálló modellben, mint a hard sharing
+modellben. A megmaradó hálózatokat a csoportokon kívüli taskok közül a legtöbbet vesztők kapják, a többi task egy közös
+hálózaton osztozik.
+
+Mindkét mennyiséget a többi seed méréseinek átlagából számoljuk; az új seedeken a fejlesztési futás 10 seedjének átlaga
+dönt. A gradiens-egyezés eredetileg a saját seed mérésére épült. A fejlesztési futásban ez 10-ből 3 seedben a
+szerv-taskokon kívül további, seedről seedre nem ismétlődő párokat is összekapcsolt, és e 3 seed átlagában a kiosztás
+már a validációs halmazon is elmaradt a különálló modellektől. Az átlagolással a gradiens-egyezés a fejlesztési futás
+mind a 10 seedjében csak a három szerv-taskot (organamnist, organcmnist, organsmnist) kapcsolja össze. A megerősítő
+futás minden seedjében így a pathmnist és a bloodmnist kapott saját hálózatot, a három szerv-task egy közöset, a
+többi 7 task pedig egy közös hálózaton osztozott.
+
+A két ismert csoportosító módszert azonos, 4 hálózatnyi keretben, kimerítő partíciókereséssel vetjük össze. A TAG
+([Fifty et al., 2021](https://arxiv.org/abs/2109.04617)) egyetlen közös tanítás alatt méri, hogyan hat egy task
+gradienslépése a többi task veszteségére. A páronkénti transzferen alapuló csoportosítás
+([Standley et al., 2020](https://arxiv.org/abs/1905.07553)) a taskpárok közös hálózatainak tanítását igényli; itt mind
+a 66 taskpárt 5 seeden tanítottuk.
