@@ -43,6 +43,13 @@ vagyis az, hogy egy task a validációs halmazon mennyivel pontosabb a különá
 modellben. A megmaradó hálózatokat a csoportokon kívüli taskok közül a legtöbbet vesztők kapják, a többi task egy közös
 hálózaton osztozik.
 
+<p align="center"><img src="docs/abrak/gradiens_konfliktus.svg" width="640"></p>
+
+*(a) Két task ütköző gradiense: a g₁ + g₂ irányú közös lépés a 2. task veszteségét növeli. (b) A PCGrad
+([Yu et al., 2020](https://arxiv.org/abs/2001.06782)) ilyenkor a gradienseket egymás normálsíkjára vetíti. A konszenzusos
+kiosztás az ütközést nem az optimalizálásban kezeli: a kiugróan egy irányba tanuló taskok külön közös hálózatot kapnak,
+a megosztástól legtöbbet vesztők pedig sajátot.*
+
 Mindkét mennyiséget a többi seed méréseinek átlagából számoljuk; az új seedeken a fejlesztési futás 10 seedjének átlaga
 dönt. A gradiens-egyezés eredetileg a saját seed mérésére épült. A fejlesztési futásban ez 10-ből 3 seedben a
 szerv-taskokon kívül további, seedről seedre nem ismétlődő párokat is összekapcsolt, és e 3 seed átlagában a kiosztás
