@@ -56,8 +56,8 @@ hálózaton osztozik.
 
 Mindkét mennyiséget a többi seed méréseinek átlagából számoljuk; az új seedeken a fejlesztési futás 10 seedjének átlaga
 dönt. A gradiens-egyezés eredetileg a saját seed mérésére épült. A fejlesztési futásban ez 10-ből 3 seedben a
-szerv-taskokon kívül további, seedről seedre nem ismétlődő párokat is összekapcsolt, és e 3 seed átlagában a kiosztás
-már a validációs halmazon is elmaradt a különálló modellektől. Az átlagolással a gradiens-egyezés a fejlesztési futás
+szerv-taskokon kívül további, a legtöbb seedben elő sem forduló párokat is összekapcsolt, és e 3 seed átlagában a
+kiosztás már a validációs halmazon is elmaradt a különálló modellektől. Az átlagolással a gradiens-egyezés a fejlesztési futás
 mind a 10 seedjében csak a három szerv-taskot (organamnist, organcmnist, organsmnist) kapcsolja össze. A megerősítő
 futás minden seedjében így a pathmnist és a bloodmnist kapott saját hálózatot, a három szerv-task egy közöset, a
 többi 7 task pedig egy közös hálózaton osztozott.
