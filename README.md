@@ -81,3 +81,45 @@ kerültek elbírálásra.
 A kiosztás a paraméterek harmadával is felülmúlja a különálló modellek pontosságát, a hatás azonban mérsékelt: a
 konfidencia-intervallum alsó széle 0,12 pont. A hard sharinggel szemben a többlet egyértelmű, ennek ára a négyszeres
 paraméterszám. AUC-ban a négy modell között nincs érdemi különbség.
+
+### Fejlesztési futás (`01`–`08`)
+
+A kiírás szerinti összehasonlítás 10 seeden (0–9). A táblázat a legfontosabb modellek átlagát mutatja; a teljes
+táblázat a `results/tables/summary.md`, a páros összehasonlítások 95%-os konfidencia-intervallummal és
+Holm-korrekcióval a notebookokban és a `results/tables` többi fájljában találhatók.
+
+| modell | | ACC | AUC | paraméterek (M) | latency (ms / batch) |
+|---|---|---:|---:|---:|---:|
+| `separate` | 12 különálló hálózat | 0.671 | 0.819 | 134.073 | 27.292 |
+| `hard` | közös törzs, lineáris fejek | 0.661 | 0.819 | 11.216 | 27.333 |
+| `heads` | közös enkóder, kétrétegű fejek | 0.645 | 0.811 | 12.768 | 27.588 |
+| `adapters` | taskonkénti adapterek a felső 2 szakaszban | 0.659 | 0.82 | 15.148 | 29.386 |
+| `private-top2` | a felső 2 szakasz taskonként külön | 0.667 | 0.818 | 126.644 | 27.752 |
+| `moe-task-top1` | 4 szakértő, task-azonosítós kapu, top-1 | 0.663 | 0.819 | 12.527 | 30.523 |
+| `moe-input` | 4 szakértő, a bemenet szerinti kapu | 0.662 | 0.82 | 12.533 | 36.445 |
+| `joint-famo` | hard sharing FAMO-optimalizálással | 0.663 | 0.825 | 11.216 | 27.333 |
+| `grouped-agree` | a gradiens-egyezés szerinti csoportok | 0.667 | 0.821 | 22.385 | 28.336 |
+| `pair4` | 4 hálózat, páronkénti transzfer szerint | 0.671 | 0.821 | 44.723 | 28.597 |
+| `tag4` | 4 hálózat, TAG szerint | 0.669 | 0.819 | 44.723 | 28.683 |
+| `budget4` | 4 hálózat, az eredeti (saját seedre épülő) kiosztás | 0.675 | 0.819 | 44.723 | 28.546 |
+
+A teljes megosztás a paraméterszámot csaknem tizenkettedére csökkenti, cserébe átlagosan 1 ponttal pontatlanabb, és a
+veszteség néhány taskra koncentrálódik: a pathmnist 9,5 pontot veszít a különálló modelljéhez képest. A
+taskspecifikus kapacitás olcsó formái ezen nem segítenek, az adapterek és a mixture-of-experts változatok a hard
+sharing szintjén maradnak, a sűrű, task-azonosítós kapu pedig rosszabb is nála. A felső szakaszok taskonkénti
+másolása fokozatosan visszahozza a különálló modellek pontosságát, de a paraméterszámukat is. A multi-task
+optimalizálók (bizonytalanság alapú súlyozás, PCGrad, CAGrad, FAMO) ACC-ben nem tértek el szignifikánsan a hard
+sharingtől, ami összhangban van [Xin et al. (2022)](https://arxiv.org/abs/2209.11379) és
+[Kurin et al. (2022)](https://arxiv.org/abs/2201.04122) megfigyelésével, hogy ezek a módszerek jól megválasztott
+súlyozott összeghez képest nem hoznak rendszeres javulást.
+
+A legtöbbet a taskok csoportosítása hozta. A három szerv-task közös hálózata ezeken a taskokon 3,12 ponttal
+(95% CI: 2,19–4,05) pontosabb a hard sharingnél, és ugyanekkora véletlen csoportoknál is 3,35 ponttal. Az eredeti
+szabályú 4 hálózatos kiosztás a fejlesztési futásban is pontosabb volt a hard sharingnél (+1,39; 95% CI: 0,97–1,80),
+a különálló modellekkel szemben azonban nem mutatott szignifikáns előnyt (+0,43; 95% CI: −0,21–1,07). Ez vezetett a
+konszenzusos változathoz.
+
+<p align="center"><img src="results/figures/pareto.png" width="640"></p>
+
+*A fejlesztési futás modelljei az átlagos teszt-ACC és a tárolt paraméterszám szerint; a fekete pontok a
+Pareto-frontot jelölik. A `budget4` itt még az eredeti kiosztás.*
