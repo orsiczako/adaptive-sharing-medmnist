@@ -51,3 +51,33 @@ A két ismert csoportosító módszert azonos, 4 hálózatnyi keretben, kimerít
 gradienslépése a többi task veszteségére. A páronkénti transzferen alapuló csoportosítás
 ([Standley et al., 2020](https://arxiv.org/abs/1905.07553)) a taskpárok közös hálózatainak tanítását igényli; itt mind
 a 66 taskpárt 5 seeden tanítottuk.
+
+## Eredmények
+
+A számok a `results/tables` könyvtár fájljaiból származnak, az ott közölt kerekítéssel. Az ACC és az AUC a 12 task
+átlaga a hivatalos teszthalmazon; a különbségek százalékpontban értendők.
+
+### Megerősítő futás (`09_megerosites.ipynb`)
+
+A konszenzusos kiosztást új seedeken (10–19) értékeltük: ezeknél a tanítóképek sorsolása és az inicializálás is új. Az
+állításokat és a döntési szabályt a futás előtt rögzítettük a `config.yaml` `confirmation` részében: egyoldali páros
+t-próba a seedek között, α = 0,025. Az elsődleges állítás (C1) önállóan, a másodlagosak Holm-korrekcióval együtt
+kerültek elbírálásra.
+
+| | összevetés | különbség [95% CI] | p (Holm) | eredmény |
+|---|---|---|---:|---|
+| C1 | konszenzusos kiosztás – különálló modellek (ACC) | +0.78 [+0.12; +1.45] | 0.0131 | teljesült |
+| C2 | konszenzusos kiosztás – hard sharing (ACC) | +1.31 [+0.72; +1.89] | 0.0007 | teljesült |
+| C3 | konszenzusos kiosztás – különálló modellek (AUC, 0,5 pontos nem-rosszabbsági margó) | +0.11 [-0.25; +0.46] | 0.002 | teljesült |
+| C4 | konszenzusos kiosztás – TAG szerinti felosztás (ACC, 1 pontos nem-rosszabbsági margó) | +0.53 [+0.00; +1.05] | 0.0002 | teljesült |
+
+| | ACC | AUC | paraméterek (M) |
+|---|---|---|---:|
+| különálló modellek | 0.670 ± 0.009 | 0.816 ± 0.005 | 134.07 |
+| hard sharing | 0.665 ± 0.009 | 0.821 ± 0.005 | 11.22 |
+| konszenzusos kiosztás | 0.678 ± 0.009 | 0.817 ± 0.004 | 44.72 |
+| TAG szerinti felosztás | 0.673 ± 0.011 | 0.819 ± 0.007 | 44.72 |
+
+A kiosztás a paraméterek harmadával is felülmúlja a különálló modellek pontosságát, a hatás azonban mérsékelt: a
+konfidencia-intervallum alsó széle 0,12 pont. A hard sharinggel szemben a többlet egyértelmű, ennek ára a négyszeres
+paraméterszám. AUC-ban a négy modell között nincs érdemi különbség.
