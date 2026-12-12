@@ -1,4 +1,158 @@
-# Adaptív paramétermegosztás orvosi képosztályozásban (MedMNIST2D)
+# Adaptív paramétermegosztás több orvosi képi feladat közös tanításában
 
-Hallgatói kutatási feladat (5. feladat): olyan többfeladatos (multi-task) modell, amely megtanulja, mely
-reprezentációkat érdemes megosztani a MedMNIST2D taskjai között.
+A MedMNIST 12 kétdimenziós képosztályozási feladatának közös tanítása ResNet-18 hálózattal. A projekt a különálló
+modellektől a teljes megosztásig terjedő megoldásokat hasonlítja össze, és egy validáción alapuló eljárást ad arra,
+hogy rögzített számú hálózat mellett mely taskok osztozzanak egy hálózaton.
+
+<p align="center"><img src="https://raw.githubusercontent.com/MedMNIST/MedMNIST/main/assets/medmnistv2.jpg" width="900"></p>
+
+*A MedMNIST v2 adatkészletei ([Yang et al., 2023](https://doi.org/10.1038/s41597-022-01721-8)). A projekt a felső két
+sor 12 kétdimenziós adatkészletét használja.*
+
+## Összefoglaló
+
+Ha több feladatot egyetlen hálózat tanul, a paraméterszám gyakorlatilag független lesz a taskok számától, a közös
+reprezentáció azonban egyes taskoknak árt (negatív transzfer). A projekt a megosztás lehetséges szintjeit egységes
+keretben hasonlítja össze: a különálló modellektől a hard sharingen, a taskspecifikus fejeken, az adaptereken és a
+részleges megosztáson át a mixture-of-experts routingig, valamint a taskok csoportosításáig és a gradiens alapú
+multi-task optimalizálókig. A saját eljárás, a konszenzusos hálózatkiosztás, a megosztástól legtöbbet vesztő taskoknak
+saját hálózatot ad, a gradienseik alapján egy irányba tanuló taskokat pedig közös hálózatra teszi. Mindkét döntést a
+többi seed méréseinek átlagából hozza, így egyik sem egyetlen futás mérési zajára épül.
+
+Új seedeken végzett megerősítő futásban, a futás előtt rögzített állításokkal a 4 hálózatos kiosztás átlagos
+teszt-ACC-je 0,78 ponttal (95% CI: 0,12–1,45) haladta meg a 12 különálló modellét, a paraméterek harmadával. A hard
+sharingnél 1,31 ponttal volt pontosabb, és teljesült a nem-rosszabbság AUC-ban a különálló modellekkel, ACC-ben
+pedig a TAG szerinti felosztással szemben (0,5, illetve 1 pontos margóval).
+
+<p align="center"><img src="docs/abrak/megosztasi_szerkezetek.svg" width="900"></p>
+
+*A megosztás szerkezetei 3 task (A, B, C) esetén: szürkével a közös, színesen a taskspecifikus részek. A projekt saját
+eljárása a csoportosítás egy formája.*
+
+## A konszenzusos hálózatkiosztás
+
+Az eljárás a hálózatok számát rögzíti (itt 4), és két mérésből dönti el, mely taskok kapnak saját vagy közös
+hálózatot. Mindkét mérés a kiírás által amúgy is előírt alapmodellekből származik, így a döntéshez nem kell további
+modellt tanítani.
+
+```mermaid
+flowchart LR
+    S["Különálló modellek<br>a többi seeden"] --> L["Megosztási veszteség<br>a validációs halmazon"]
+    H["Hard sharing a többi seeden<br>gradiensméréssel"] --> L
+    H --> C["Átlagos gradiens-koszinusz<br>taskpáronként"]
+    C --> G["Egyezési csoportok"]
+    G --> K["Kiosztás 4 hálózatra"]
+    L --> K
+    K --> T["Tanítás a kiosztott<br>hálózatokkal"]
+```
+
+Az első mérés a gradiensek egyezése. A hard sharing modell tanításának első felében minden 5. lépésben taskonként 64
+képen kiszámítjuk a közös paraméterekre vett gradienseket és ezek páronkénti koszinuszát. A taskpárok átlagos
+koszinuszából robusztus z-értéket képzünk (medián és 1,4826·MAD), a 3-nál nagyobb z-értékű párok összekapcsolódnak, és
+az összefüggő taskok egy-egy csoportot alkotnak, amely saját hálózatot kap. A második mérés a megosztási veszteség,
+vagyis az, hogy egy task a validációs halmazon mennyivel pontosabb a különálló modellben, mint a hard sharing
+modellben. A megmaradó hálózatokat a csoportokon kívüli taskok közül a legtöbbet vesztők kapják, a többi task egy közös
+hálózaton osztozik.
+
+<p align="center"><img src="docs/abrak/gradiens_konfliktus.svg" width="640"></p>
+
+*(a) Két task ütköző gradiense: a g₁ + g₂ irányú közös lépés a 2. task veszteségét növeli. (b) A PCGrad
+([Yu et al., 2020](https://arxiv.org/abs/2001.06782)) ilyenkor a gradienseket egymás normálsíkjára vetíti. A konszenzusos
+kiosztás az ütközést nem az optimalizálásban kezeli: a kiugróan egy irányba tanuló taskok külön közös hálózatot kapnak,
+a megosztástól legtöbbet vesztők pedig sajátot.*
+
+Mindkét mennyiséget a többi seed méréseinek átlagából számoljuk; az új seedeken a fejlesztési futás 10 seedjének átlaga
+dönt. A gradiens-egyezés eredetileg a saját seed mérésére épült. A fejlesztési futásban ez 10-ből 3 seedben a
+szerv-taskokon kívül további, seedről seedre nem ismétlődő párokat is összekapcsolt, és e 3 seed átlagában a kiosztás
+már a validációs halmazon is elmaradt a különálló modellektől. Az átlagolással a gradiens-egyezés a fejlesztési futás
+mind a 10 seedjében csak a három szerv-taskot (organamnist, organcmnist, organsmnist) kapcsolja össze. A megerősítő
+futás minden seedjében így a pathmnist és a bloodmnist kapott saját hálózatot, a három szerv-task egy közöset, a
+többi 7 task pedig egy közös hálózaton osztozott.
+
+A két ismert csoportosító módszert azonos, 4 hálózatnyi keretben, kimerítő partíciókereséssel vetjük össze. A TAG
+([Fifty et al., 2021](https://arxiv.org/abs/2109.04617)) egyetlen közös tanítás alatt méri, hogyan hat egy task
+gradienslépése a többi task veszteségére. A páronkénti transzferen alapuló csoportosítás
+([Standley et al., 2020](https://arxiv.org/abs/1905.07553)) a taskpárok közös hálózatainak tanítását igényli; itt mind
+a 66 taskpárt 5 seeden tanítottuk.
+
+## Eredmények
+
+A számok a `results/tables` könyvtár fájljaiból származnak, az ott közölt kerekítéssel. Az ACC és az AUC a 12 task
+átlaga a hivatalos teszthalmazon; a különbségek százalékpontban értendők.
+
+A vizsgálat két lépésben készült: a fejlesztési futás eredményei alapján rögzítettük a kiosztás szabályát és az
+ellenőrizendő állításokat, majd ezeket új seedeken vizsgáltuk.
+
+```mermaid
+flowchart LR
+    D["Fejlesztési futás<br>01–08, seed 0–9"] --> R["Konszenzus-szabály<br>a validációs eredmények alapján"]
+    R --> C["Állítások rögzítése<br>config.yaml"]
+    C --> M["Megerősítő futás<br>09, seed 10–19"]
+```
+
+### Megerősítő futás (`09_megerosites.ipynb`)
+
+A konszenzusos kiosztást új seedeken (10–19) értékeltük: ezeknél a tanítóképek sorsolása és az inicializálás is új. Az
+állításokat és a döntési szabályt a futás előtt rögzítettük a `config.yaml` `confirmation` részében: egyoldali páros
+t-próba a seedek között, α = 0,025. Az elsődleges állítás (C1) önállóan, a másodlagosak Holm-korrekcióval együtt
+kerültek elbírálásra.
+
+| | összevetés | különbség [95% CI] | p (Holm) | eredmény |
+|---|---|---|---:|---|
+| C1 | konszenzusos kiosztás – különálló modellek (ACC) | +0.78 [+0.12; +1.45] | 0.0131 | teljesült |
+| C2 | konszenzusos kiosztás – hard sharing (ACC) | +1.31 [+0.72; +1.89] | 0.0007 | teljesült |
+| C3 | konszenzusos kiosztás – különálló modellek (AUC, 0,5 pontos nem-rosszabbsági margó) | +0.11 [-0.25; +0.46] | 0.002 | teljesült |
+| C4 | konszenzusos kiosztás – TAG szerinti felosztás (ACC, 1 pontos nem-rosszabbsági margó) | +0.53 [+0.00; +1.05] | 0.0002 | teljesült |
+
+| | ACC | AUC | paraméterek (M) |
+|---|---|---|---:|
+| különálló modellek | 0.670 ± 0.009 | 0.816 ± 0.005 | 134.07 |
+| hard sharing | 0.665 ± 0.009 | 0.821 ± 0.005 | 11.22 |
+| konszenzusos kiosztás | 0.678 ± 0.009 | 0.817 ± 0.004 | 44.72 |
+| TAG szerinti felosztás | 0.673 ± 0.011 | 0.819 ± 0.007 | 44.72 |
+
+A kiosztás a paraméterek harmadával is felülmúlja a különálló modellek pontosságát, a hatás azonban mérsékelt: a
+konfidencia-intervallum alsó széle 0,12 pont. A hard sharinggel szemben a többlet egyértelmű, ennek ára a négyszeres
+paraméterszám. AUC-ban a négy modell között nincs érdemi különbség.
+
+### Fejlesztési futás (`01`–`08`)
+
+A kiírás szerinti összehasonlítás 10 seeden (0–9). A táblázat a legfontosabb modellek átlagát mutatja; a teljes
+táblázat a `results/tables/summary.md`, a páros összehasonlítások 95%-os konfidencia-intervallummal és
+Holm-korrekcióval a notebookokban és a `results/tables` többi fájljában találhatók.
+
+| modell | | ACC | AUC | paraméterek (M) | latency (ms / batch) |
+|---|---|---:|---:|---:|---:|
+| `separate` | 12 különálló hálózat | 0.671 | 0.819 | 134.073 | 27.292 |
+| `hard` | közös törzs, lineáris fejek | 0.661 | 0.819 | 11.216 | 27.333 |
+| `heads` | közös enkóder, kétrétegű fejek | 0.645 | 0.811 | 12.768 | 27.588 |
+| `adapters` | taskonkénti adapterek a felső 2 szakaszban | 0.659 | 0.82 | 15.148 | 29.386 |
+| `private-top2` | a felső 2 szakasz taskonként külön | 0.667 | 0.818 | 126.644 | 27.752 |
+| `moe-task-top1` | 4 szakértő, task-azonosítós kapu, top-1 | 0.663 | 0.819 | 12.527 | 30.523 |
+| `moe-input` | 4 szakértő, a bemenet szerinti kapu | 0.662 | 0.82 | 12.533 | 36.445 |
+| `joint-famo` | hard sharing FAMO-optimalizálással | 0.663 | 0.825 | 11.216 | 27.333 |
+| `grouped-agree` | a gradiens-egyezés szerinti csoportok | 0.667 | 0.821 | 22.385 | 28.336 |
+| `pair4` | 4 hálózat, páronkénti transzfer szerint | 0.671 | 0.821 | 44.723 | 28.597 |
+| `tag4` | 4 hálózat, TAG szerint | 0.669 | 0.819 | 44.723 | 28.683 |
+| `budget4` | 4 hálózat, az eredeti (saját seedre épülő) kiosztás | 0.675 | 0.819 | 44.723 | 28.546 |
+
+A teljes megosztás a paraméterszámot csaknem tizenkettedére csökkenti, cserébe átlagosan 1 ponttal pontatlanabb, és a
+veszteség néhány taskra koncentrálódik: a pathmnist 9,5 pontot veszít a különálló modelljéhez képest. A
+taskspecifikus kapacitás olcsó formái ezen nem segítenek, az adapterek és a mixture-of-experts változatok a hard
+sharing szintjén maradnak, a sűrű, task-azonosítós kapu pedig rosszabb is nála. A felső szakaszok taskonkénti
+másolása fokozatosan visszahozza a különálló modellek pontosságát, de a paraméterszámukat is. A multi-task
+optimalizálók (bizonytalanság alapú súlyozás, PCGrad, CAGrad, FAMO) ACC-ben nem tértek el szignifikánsan a hard
+sharingtől, ami összhangban van [Xin et al. (2022)](https://arxiv.org/abs/2209.11379) és
+[Kurin et al. (2022)](https://arxiv.org/abs/2201.04122) megfigyelésével, hogy ezek a módszerek jól megválasztott
+súlyozott összeghez képest nem hoznak rendszeres javulást.
+
+A legtöbbet a taskok csoportosítása hozta. A három szerv-task közös hálózata ezeken a taskokon 3,12 ponttal
+(95% CI: 2,19–4,05) pontosabb a hard sharingnél, és ugyanekkora véletlen csoportoknál is 3,35 ponttal. Az eredeti
+szabályú 4 hálózatos kiosztás a fejlesztési futásban is pontosabb volt a hard sharingnél (+1,39; 95% CI: 0,97–1,80),
+a különálló modellekkel szemben azonban nem mutatott szignifikáns előnyt (+0,43; 95% CI: −0,21–1,07). Ez vezetett a
+konszenzusos változathoz.
+
+<p align="center"><img src="results/figures/pareto.png" width="640"></p>
+
+*A fejlesztési futás modelljei az átlagos teszt-ACC és a tárolt paraméterszám szerint; a fekete pontok a
+Pareto-frontot jelölik. A `budget4` itt még az eredeti kiosztás.*
