@@ -1,0 +1,4 @@
+,ACC,AUC,legrosszabb task ΔACC,transzfer + / -,paraméterek (M)
+separate,0.671 ± 0.006,0.819 ± 0.006,referencia,referencia,134.07
+hard,0.661 ± 0.008,0.819 ± 0.005,-9.5 (pathmnist),3 / 3,11.22
+heads,0.645 ± 0.007,0.811 ± 0.006,-9.7 (pathmnist),1 / 5,12.77
