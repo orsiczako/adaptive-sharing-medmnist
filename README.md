@@ -159,3 +159,13 @@ konszenzusos változathoz.
 
 *A fejlesztési futás modelljei az átlagos teszt-ACC és a tárolt paraméterszám szerint; a fekete pontok a
 Pareto-frontot jelölik. A `budget4` itt még az eredeti kiosztás.*
+
+## Notebookok
+
+A beállítások a `config.yaml`-ban vannak, az eredmények a `results/` mappába kerülnek. A notebookok számsorrendben
+követik egymást, és mindegyik a közös függvényekkel kezdődik.
+
+- [`00_kozos_fuggvenyek.ipynb`](00_kozos_fuggvenyek.ipynb): az adatbetöltés, a modellek, a tanítás, a kiértékelés és
+  az összesítés közös kódja.
+- [`01_kulonallo_modellek_es_hard_sharing.ipynb`](01_kulonallo_modellek_es_hard_sharing.ipynb): a 12 különálló
+  modell, a hard sharing és a taskonkénti fejek összevetése 10 seeden.
