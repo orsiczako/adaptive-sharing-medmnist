@@ -1,8 +1,11 @@
 torch>=2.3
 torchvision>=0.18
 medmnist==3.0.2
+torchjd[cagrad]==0.18.2
 numpy
 scipy
+statsmodels
+sympy
 scikit-learn
 pandas
 matplotlib

@@ -1,0 +1,52 @@
+# A kísérlet teljes konfigurációja: a 00_kozos_fuggvenyek.ipynb olvassa be, a results/config.yaml fájlba és
+# minden futás eredményfájljába is bekerül.
+data:
+  tasks: [pathmnist, chestmnist, dermamnist, octmnist, pneumoniamnist, retinamnist, breastmnist, bloodmnist,
+          tissuemnist, organamnist, organcmnist, organsmnist]
+  size: 28                 # pixel
+  n_train: 200             # tanítókép taskonként, seedenként sorsolva a hivatalos tanítóhalmazból
+  root: data
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+train: {optimizer: Adam, lr: 0.001, epochs: 100, milestones: [50, 75], batch_size: 128, joint_batch: 11,
+        augmentation: none}
+probe: {every: 5, batch_size: 64}           # gradiensmérés az első tanulásiráta-szakaszban, minden 5. lépés után
+grouping: {threshold: 3.0, networks: 4, branch_at: 10, pair_seeds: [0, 1, 2, 3, 4],
+           related: [organamnist, organcmnist, organsmnist]}   # ugyanazon hasi CT-felvételek 3 síkú metszetei
+modality: {pathmnist: microscopy, chestmnist: xray, dermamnist: dermatoscopy, octmnist: oct, pneumoniamnist: xray,
+           retinamnist: fundus, breastmnist: ultrasound, bloodmnist: microscopy, tissuemnist: microscopy,
+           organamnist: ct, organcmnist: ct, organsmnist: ct}
+large: {size: 64, pretrained: true}         # a 64 pixeles, ImageNet-en előtanított változat
+models:
+  separate: {groups: separate}              # 12 különálló ResNet-18
+  hard: {probe: true}                       # teljes hard sharing, taskonként lineáris kimeneti réteg
+  heads: {head: mlp}                        # közös encoder, taskonként kétrétegű fej
+  adapters: {adapters: [layer3, layer4]}    # taskonkénti adapter a felső 2 stage blokkjai után
+  private-top1: {private: [layer4]}         # a felső 1-3 stage taskonként külön
+  private-top2: {private: [layer3, layer4]}
+  private-top3: {private: [layer2, layer3, layer4]}
+  moe-task: {experts: [layer3, layer4], gate: task}           # 4 közös expert blokkonként, task-ID alapú gate
+  moe-task-top1: {experts: [layer3, layer4], gate: task, top_k: 1}
+  moe-input: {experts: [layer3, layer4], gate: input}         # input alapú gate
+  moe-input-lb: {experts: [layer3, layer4], gate: input, balance: 0.01}
+  moe-uniform: {experts: [layer3, layer4], gate: uniform}     # kontroll: egyenlő súlyok, routing nélkül
+  grouped-agree: {groups: agreement}        # a kiugróan egyező taskok saját hálót kapnak
+  grouped-random: {groups: random, like: grouped-agree, draw: 0}
+  grouped-modality: {groups: modality}
+  budget4: {groups: validation}             # 4 háló: az egyezés csoportja és a megosztástól legtöbbet vesztő taskok
+  budget4-low: {groups: low-agreement}
+  budget4-random: {groups: random, like: budget4, draw: 1}
+  dynamic-early: {probe: true, branch: true}
+  tag4: {groups: tag}                       # Fifty et al. (2021)
+  pair4: {groups: pairwise}                 # Standley et al. (2020)
+  joint-ew: {joint: ew}
+  joint-uw: {joint: uw}
+  joint-pcgrad: {joint: pcgrad}
+  joint-cagrad: {joint: cagrad}
+  joint-famo: {joint: famo}
+smoke:                                      # kis méretű ellenőrző konfiguráció (SMOKE = True)
+  data: {tasks: [bloodmnist, breastmnist, chestmnist, pneumoniamnist], size: 28, n_train: 64, root: data}
+  seeds: [0, 1, 2]
+  train: {optimizer: Adam, lr: 0.001, epochs: 3, milestones: [2], batch_size: 32, joint_batch: 8, augmentation: none}
+  probe: {every: 1, batch_size: 16}
+  grouping: {threshold: 0.5, networks: 3, branch_at: 1, pair_seeds: [0, 1], related: [bloodmnist, breastmnist]}
+  large: {size: 64, pretrained: false}
