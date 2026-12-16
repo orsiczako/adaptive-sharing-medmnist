@@ -1,0 +1,1 @@
+{"tasks": ["dermamnist", "organsmnist"], "seed": 1, "metrics": [{"task": "dermamnist", "split": "val", "auc": 0.79293194954755, "acc": 0.634097706879362}, {"task": "organsmnist", "split": "val", "auc": 0.9682034581708105, "acc": 0.7434747145187602}]}

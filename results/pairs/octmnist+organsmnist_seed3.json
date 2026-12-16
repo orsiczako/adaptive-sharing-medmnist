@@ -1,0 +1,1 @@
+{"tasks": ["octmnist", "organsmnist"], "seed": 3, "metrics": [{"task": "octmnist", "split": "val", "auc": 0.7661119112984691, "acc": 0.6829763663220089}, {"task": "organsmnist", "split": "val", "auc": 0.9492726808051046, "acc": 0.6639477977161501}]}

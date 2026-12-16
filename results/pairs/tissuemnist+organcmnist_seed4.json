@@ -1,0 +1,1 @@
+{"tasks": ["tissuemnist", "organcmnist"], "seed": 4, "metrics": [{"task": "tissuemnist", "split": "val", "auc": 0.7149244805095484, "acc": 0.42635363790186126}, {"task": "organcmnist", "split": "val", "auc": 0.9837109104777645, "acc": 0.8231605351170569}]}

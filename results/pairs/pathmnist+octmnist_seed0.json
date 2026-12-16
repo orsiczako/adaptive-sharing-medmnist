@@ -1,0 +1,1 @@
+{"tasks": ["pathmnist", "octmnist"], "seed": 0, "metrics": [{"task": "pathmnist", "split": "val", "auc": 0.9218373964070532, "acc": 0.619452219112355}, {"task": "octmnist", "split": "val", "auc": 0.7983084937021553, "acc": 0.6967319054652881}]}

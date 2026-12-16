@@ -1,0 +1,1 @@
+{"tasks": ["pathmnist", "retinamnist"], "seed": 4, "metrics": [{"task": "pathmnist", "split": "val", "auc": 0.9300683972167766, "acc": 0.6682327069172331}, {"task": "retinamnist", "split": "val", "auc": 0.7472492223825558, "acc": 0.5333333333333333}]}

@@ -1,0 +1,1 @@
+{"tasks": ["retinamnist", "bloodmnist"], "seed": 1, "metrics": [{"task": "retinamnist", "split": "val", "auc": 0.7312591582161376, "acc": 0.49166666666666664}, {"task": "bloodmnist", "split": "val", "auc": 0.9446637077974666, "acc": 0.7616822429906542}]}
