@@ -162,12 +162,12 @@ Pareto-frontot jelölik. A `budget4` itt még az eredeti kiosztás.*
 
 ## Notebookok
 
-A beállítások a `config.yaml`-ban vannak, az eredmények a `results/` mappába kerülnek. A notebookok számsorrendben
-követik egymást, és mindegyik a közös függvényekkel kezdődik.
+A beállítások a `config.yaml`-ban vannak, az eredmények a `results/` mappába kerülnek. A notebookok a `notebooks/`
+mappában vannak, számsorrendben követik egymást, és mindegyik a közös függvényekkel kezdődik.
 
-- [`00_kozos_fuggvenyek.ipynb`](00_kozos_fuggvenyek.ipynb): az adatbetöltés, a modellek, a tanítás, a kiértékelés és
+- [`00_kozos_fuggvenyek.ipynb`](notebooks/00_kozos_fuggvenyek.ipynb): az adatbetöltés, a modellek, a tanítás, a kiértékelés és
   az összesítés közös kódja.
-- [`01_kulonallo_modellek_es_hard_sharing.ipynb`](01_kulonallo_modellek_es_hard_sharing.ipynb): a 12 különálló
+- [`01_kulonallo_modellek_es_hard_sharing.ipynb`](notebooks/01_kulonallo_modellek_es_hard_sharing.ipynb): a 12 különálló
   modell, a hard sharing és a taskonkénti fejek összevetése 10 seeden.
-- [`02_adapterek_es_reszleges_megosztas.ipynb`](02_adapterek_es_reszleges_megosztas.ipynb): taskonkénti adapterek
+- [`02_adapterek_es_reszleges_megosztas.ipynb`](notebooks/02_adapterek_es_reszleges_megosztas.ipynb): taskonkénti adapterek
   és a felső szakaszok taskonkénti másolása, réteg-szintű ablationnel.
