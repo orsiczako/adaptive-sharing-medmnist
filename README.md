@@ -171,3 +171,5 @@ mappában vannak, számsorrendben követik egymást, és mindegyik a közös fü
   modell, a hard sharing és a taskonkénti fejek összevetése 10 seeden.
 - [`02_adapterek_es_reszleges_megosztas.ipynb`](notebooks/02_adapterek_es_reszleges_megosztas.ipynb): taskonkénti adapterek
   és a felső szakaszok taskonkénti másolása, réteg-szintű ablationnel.
+- [`03_mixture_of_experts.ipynb`](notebooks/03_mixture_of_experts.ipynb): mixture-of-experts blokkok task-ID és input alapú
+  gate-tel, az expert-használat és a gate collapse vizsgálatával.
