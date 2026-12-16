@@ -173,3 +173,5 @@ mappában vannak, számsorrendben követik egymást, és mindegyik a közös fü
   és a felső szakaszok taskonkénti másolása, réteg-szintű ablationnel.
 - [`03_mixture_of_experts.ipynb`](notebooks/03_mixture_of_experts.ipynb): mixture-of-experts blokkok task-ID és input alapú
   gate-tel, az expert-használat és a gate collapse vizsgálatával.
+- [`04_taskcsoportositas.ipynb`](notebooks/04_taskcsoportositas.ipynb): taskcsoportosítás gradiens-egyezés és
+  validáció alapján, 4 hálós keretben, kontrollokkal, a TAG-gal, a páronkénti transzferrel és dinamikus elágazással.
