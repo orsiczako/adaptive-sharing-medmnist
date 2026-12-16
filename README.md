@@ -169,3 +169,5 @@ követik egymást, és mindegyik a közös függvényekkel kezdődik.
   az összesítés közös kódja.
 - [`01_kulonallo_modellek_es_hard_sharing.ipynb`](01_kulonallo_modellek_es_hard_sharing.ipynb): a 12 különálló
   modell, a hard sharing és a taskonkénti fejek összevetése 10 seeden.
+- [`02_adapterek_es_reszleges_megosztas.ipynb`](02_adapterek_es_reszleges_megosztas.ipynb): taskonkénti adapterek
+  és a felső szakaszok taskonkénti másolása, réteg-szintű ablationnel.
