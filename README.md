@@ -175,3 +175,5 @@ mappában vannak, számsorrendben követik egymást, és mindegyik a közös fü
   gate-tel, az expert-használat és a gate collapse vizsgálatával.
 - [`04_taskcsoportositas.ipynb`](notebooks/04_taskcsoportositas.ipynb): taskcsoportosítás gradiens-egyezés és
   validáció alapján, 4 hálós keretben, kontrollokkal, a TAG-gal, a páronkénti transzferrel és dinamikus elágazással.
+- [`05_tobbfeladatos_optimalizalok.ipynb`](notebooks/05_tobbfeladatos_optimalizalok.ipynb): öt ismert
+  többfeladatos optimalizáló (egyenlő súlyok, uncertainty weighting, PCGrad, CAGrad, FAMO) egyetlen közös hálón.
