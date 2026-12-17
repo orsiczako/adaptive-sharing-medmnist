@@ -184,3 +184,5 @@ mappában vannak, számsorrendben követik egymást, és mindegyik a közös fü
 - [`08_transzfer_hasonlosag_es_routing.ipynb`](notebooks/08_transzfer_hasonlosag_es_routing.ipynb): taskonkénti
   transzfer, a taskok hasonlósága, a tanult szerkezet és a hasonlóság kapcsolata, valamint az ismert eljárásokkal való
   összevetés.
+- [`09_megerosito_futas.ipynb`](notebooks/09_megerosito_futas.ipynb): a javított kiosztás ellenőrzése új seedeken,
+  előre rögzített állításokkal.
