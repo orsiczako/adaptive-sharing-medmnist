@@ -179,3 +179,5 @@ mappában vannak, számsorrendben követik egymást, és mindegyik a közös fü
   többfeladatos optimalizáló (egyenlő súlyok, uncertainty weighting, PCGrad, CAGrad, FAMO) egyetlen közös hálón.
 - [`06_64px_imagenet_elotanitas.ipynb`](notebooks/06_64px_imagenet_elotanitas.ipynb): a fő modellek 64 pixeles
   képeken, ImageNet-en előtanított ResNet-18-cal.
+- [`07_hatekonysag.ipynb`](notebooks/07_hatekonysag.ipynb): paraméterszám, aktív paraméterek, FLOPs, latency,
+  memória és a hatékonysági Pareto-front.
