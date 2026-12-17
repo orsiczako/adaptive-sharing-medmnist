@@ -43,6 +43,17 @@ models:
   joint-pcgrad: {joint: pcgrad}
   joint-cagrad: {joint: cagrad}
   joint-famo: {joint: famo}
+confirmation:                               # megerősítő futás új seedeken (09); az állítások a futás előtt rögzítettek
+  run: [separate, hard, budget4-consensus, tag4]
+  models:
+    budget4-consensus: {groups: consensus}  # egyezés és megosztási veszteség a fejlesztési futás seedjeinek átlagából
+  alpha: 0.025                              # egyoldali páros t-próba; margó 0: felülmúlás, margó > 0: nem-rosszabbság
+  claims:
+    - {id: C1, family: elsődleges, a: budget4-consensus, b: separate, metric: acc, margin: 0.0}
+    - {id: C2, family: másodlagos, a: budget4-consensus, b: hard, metric: acc, margin: 0.0}
+    - {id: C3, family: másodlagos, a: budget4-consensus, b: separate, metric: auc, margin: 0.5}
+    - {id: C4, family: másodlagos, a: budget4-consensus, b: tag4, metric: acc, margin: 1.0}
+confirmation_seeds: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 smoke:                                      # kis méretű ellenőrző konfiguráció (SMOKE = True)
   data: {tasks: [bloodmnist, breastmnist, chestmnist, pneumoniamnist], size: 28, n_train: 64, root: data}
   seeds: [0, 1, 2]
@@ -50,3 +61,4 @@ smoke:                                      # kis méretű ellenőrző konfigur�
   probe: {every: 1, batch_size: 16}
   grouping: {threshold: 0.5, networks: 3, branch_at: 1, pair_seeds: [0, 1], related: [bloodmnist, breastmnist]}
   large: {size: 64, pretrained: false}
+  confirmation_seeds: [3, 4]
