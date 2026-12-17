@@ -1,0 +1,8 @@
+,ACC,AUC,legrosszabb task ΔACC,transzfer + / -,paraméterek (M)
+separate,0.671 ± 0.006,0.819 ± 0.006,referencia,referencia,134.07
+hard,0.661 ± 0.008,0.819 ± 0.005,-9.5 (pathmnist),3 / 3,11.22
+joint-ew,0.662 ± 0.005,0.821 ± 0.006,-11.1 (pathmnist),3 / 4,11.22
+joint-uw,0.658 ± 0.007,0.819 ± 0.005,-10.9 (pathmnist),1 / 4,11.22
+joint-pcgrad,0.664 ± 0.009,0.823 ± 0.006,-10.0 (pathmnist),3 / 3,11.22
+joint-cagrad,0.662 ± 0.010,0.823 ± 0.006,-10.8 (pathmnist),3 / 4,11.22
+joint-famo,0.663 ± 0.009,0.825 ± 0.004,-7.3 (pathmnist),2 / 4,11.22
