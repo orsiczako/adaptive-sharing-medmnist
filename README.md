@@ -181,3 +181,6 @@ mappában vannak, számsorrendben követik egymást, és mindegyik a közös fü
   képeken, ImageNet-en előtanított ResNet-18-cal.
 - [`07_hatekonysag.ipynb`](notebooks/07_hatekonysag.ipynb): paraméterszám, aktív paraméterek, FLOPs, latency,
   memória és a hatékonysági Pareto-front.
+- [`08_transzfer_hasonlosag_es_routing.ipynb`](notebooks/08_transzfer_hasonlosag_es_routing.ipynb): taskonkénti
+  transzfer, a taskok hasonlósága, a tanult szerkezet és a hasonlóság kapcsolata, valamint az ismert eljárásokkal való
+  összevetés.
