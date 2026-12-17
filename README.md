@@ -186,3 +186,5 @@ mappában vannak, számsorrendben követik egymást, és mindegyik a közös fü
   összevetés.
 - [`09_megerosito_futas.ipynb`](notebooks/09_megerosito_futas.ipynb): a javított kiosztás ellenőrzése új seedeken,
   előre rögzített állításokkal.
+- [`futtatas_kaggle.ipynb`](notebooks/futtatas_kaggle.ipynb): az összes notebook egy menetben Kaggle-ön, 2 T4
+  GPU-n, a 12 órás korlát miatt több munkamenetre bontva.
