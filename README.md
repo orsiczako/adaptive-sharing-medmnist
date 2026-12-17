@@ -177,3 +177,5 @@ mappában vannak, számsorrendben követik egymást, és mindegyik a közös fü
   validáció alapján, 4 hálós keretben, kontrollokkal, a TAG-gal, a páronkénti transzferrel és dinamikus elágazással.
 - [`05_tobbfeladatos_optimalizalok.ipynb`](notebooks/05_tobbfeladatos_optimalizalok.ipynb): öt ismert
   többfeladatos optimalizáló (egyenlő súlyok, uncertainty weighting, PCGrad, CAGrad, FAMO) egyetlen közös hálón.
+- [`06_64px_imagenet_elotanitas.ipynb`](notebooks/06_64px_imagenet_elotanitas.ipynb): a fő modellek 64 pixeles
+  képeken, ImageNet-en előtanított ResNet-18-cal.
