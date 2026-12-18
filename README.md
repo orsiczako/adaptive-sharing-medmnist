@@ -82,8 +82,9 @@ a 66 taskpárt 5 seeden tanítottuk.
 A számok a `results/tables` könyvtár fájljaiból származnak, az ott közölt kerekítéssel. Az ACC és az AUC a 12 task
 átlaga a hivatalos teszthalmazon; a különbségek százalékpontban értendők.
 
-A vizsgálat két lépésben készült: a fejlesztési futás eredményei alapján rögzítettük a kiosztás szabályát és az
-ellenőrizendő állításokat, majd ezeket új seedeken vizsgáltuk.
+A vizsgálat három lépésben készült: a fejlesztési futás eredményei alapján rögzítettük a kiosztás szabályát és az
+ellenőrizendő állításokat, ezeket új seedeken vizsgáltuk, végül egy újabb, előre rögzített kísérletben a kiosztás
+döntéseit véletlen kontrollokkal vetettük össze.
 
 ```mermaid
 flowchart LR
@@ -91,6 +92,8 @@ flowchart LR
     E --> K["Konszenzusos kiosztás"]
     K --> C["Állítások rögzítése<br>config.yaml"]
     C --> M["Megerősítő futás<br>09, seed 10–19"]
+    M --> P["Kontrollterv rögzítése<br>kontroll_10.yaml"]
+    P --> X["Kontrollkísérlet<br>10, seed 20–39"]
 ```
 
 ### Megerősítő futás (`09_megerosites.ipynb`)
@@ -117,6 +120,64 @@ kerültek elbírálásra.
 A kiosztás a paraméterek harmadával is felülmúlja a különálló modellek pontosságát, a hatás azonban mérsékelt: a
 konfidencia-intervallum alsó széle 0,12 pont. A hard sharinggel szemben a többlet egyértelmű, ennek ára a négyszeres
 paraméterszám. AUC-ban a négy modell között nincs érdemi különbség.
+
+### Kontrollkísérlet (`10_kontrollkiserlet.ipynb`)
+
+A megerősítő futásban mért előny utólagos, taskonkénti bontás szerint nagyrészt a három szerv-taskhoz köthető (+3,44
+pont; 95% CI: 1,71–5,16), a többi kilenc taskon a négy hálózat a különálló modellek szintjén maradt (−0,10 pont; 95%
+CI: −0,80–0,60). Ebből nem dönthető el, hogy maga a kiosztás hordoz-e információt, vagy azonos szerkezetű véletlen
+kiosztás is hasonló eredményt adna. Ezért egy újabb, előre rögzített kísérletben a kiosztás két döntését, a pathmnist
+és a bloodmnist saját hálózatát, valamint a három szerv-task közös hálózatát véletlen kontrollokkal vetettük össze.
+Mind a négy kar azonos kóddal és beállításokkal, 20 új seeden (20–39) tanult, egy-egy seeden belül azonos
+tanítóképekkel.
+
+| kar | kiosztás | hálózatok |
+|---|---|---:|
+| A | a 09-es konszenzusos kiosztás | 4 |
+| B | a szerv-hármas közös hálózaton, a két saját hálózatot két véletlenszerűen választott task kapja | 4 |
+| C | a pathmnist és a bloodmnist saját hálózaton, a hármas véletlenszerű | 4 |
+| D | 12 különálló modell | 12 |
+
+A B és a C kar seedenként 3 előre kisorsolt kiosztással tanult, ezek eredményét seedenként átlagoltuk. Az elsődleges
+állítás (H1) szerint az A kar a kilenc nem szerv-taskon pontosabb a B karnál, a másodlagos állítások szerint mind a 12
+taskon pontosabb a C karnál (H2) és a különálló modelleknél (H3). A másodlagos állításokat csak H1 teljesülése esetén
+értékeltük megerősítő jelleggel, egymás között Holm-korrekcióval. Mindhárom összevetés egyoldali páros t-próba a
+seedenkénti átlagos teszt-ACC-n, α = 0,025.
+
+| | összevetés | különbség [95% CI] | p | eredmény |
+|---|---|---|---:|---|
+| H1 | A − B, a 9 nem szerv-task (ACC) | +0.46 [+0.19; +0.72] | 0.0009 | teljesült |
+| H2 | A − C, 12 task (ACC) | +0.54 [+0.28; +0.81] | 0.0004 | teljesült |
+| H3 | A − D, 12 task (ACC) | +0.57 [+0.19; +0.94] | 0.0028 | teljesült |
+
+*A H2 és a H3 p-értéke Holm-korrigált.*
+
+A kiosztás mindkét döntésének kimutatható hatása van. A pathmnist pontossága saját hálózattal 4,2, a bloodmnist-é 2,5
+ponttal magasabb, mint a B kar véletlen kiosztásaiban, ahol e két task jellemzően a közös hálózaton marad, és a
+fejlesztési validáció éppen ezt a két taskot jelölte ki. A kilenc task átlagán mért hatás nagyjából fele a fejlesztési
+validációból additív feltevéssel becsült +0,88 pontnak, AUC-ban pedig nem mutatható ki különbség (−0,05 pont; 95% CI:
+−0,35–0,25). A szerv-hármas közös hálózata a három taskon átlagosan 3,2 ponttal pontosabb a különálló modelleknél,
+véletlenszerűen összeállított hármasok mellett ez a nyereség nem jelentkezik. A különálló modellekkel szembeni előny
+így továbbra is a szerv-taskokhoz köthető: a többi kilenc taskon a négy hálózat átlagosan 0,3 ponttal marad el tőlük,
+és egyetlen taskon sem nagyobb az elmaradás 1,3 pontnál, miközben a tárolt paraméterek száma a harmadára csökken.
+
+<p align="center"><img src="results/kontroll_10/figures/tasks.png" width="640"></p>
+
+*Az A–C kar taskonkénti ACC-eltérése a különálló modellektől (D kar) a teszthalmazon, 20 seed átlagában.*
+
+A kísérlet a korábbi futásokkal azonos hivatalos tesztmintán értékel, így a következtetés erre a 12 taskra és erre a
+tesztmintára érvényes. További korlát, hogy a szerv-hármas ugyanazon hasi CT-felvételek három síkbeli nézete, ezért
+szakértői beosztással is egy csoportba kerülne; a szabály kézi beosztással szembeni előnye csak egy másik taskkészleten
+volna vizsgálható. A kísérleti tervet, a 120 kisorsolt kiosztást és a döntési szabályt
+([`kontroll_10.yaml`](kontroll_10.yaml)), valamint a teljes futáslistát ([`kontroll_10_terv.json`](kontroll_10_terv.json))
+a futás előtt rögzítettük. A rögzítés idejét a futás bemeneteként feltöltött Kaggle-adatkészlet verziója igazolja, a
+futás minden eredményfájlja pedig tartalmazza a terv SHA-256 lenyomatát:
+
+```text
+fac36bf8d5c09ac2de80e391b0a931af56db4ba4023ee4e58fb501dfd78dc031
+```
+
+A nyers futások, a táblák és az ábrák a [`results/kontroll_10/`](results/kontroll_10) mappában vannak.
 
 ### Fejlesztési futás (`01`–`08`)
 
@@ -162,8 +223,9 @@ Pareto-frontot jelölik. A `budget4` itt még az eredeti kiosztás.*
 
 ## Notebookok
 
-A beállítások a `config.yaml`-ban vannak, az eredmények a `results/` mappába kerülnek. A notebookok a `notebooks/`
-mappában vannak, számsorrendben követik egymást, és mindegyik a közös függvényekkel kezdődik.
+A beállítások a `config.yaml`-ban vannak, a kontrollkísérlet terve a `kontroll_10.yaml`-ban, az eredmények pedig a
+`results/` mappába kerülnek. A notebookok a `notebooks/` mappában vannak, számsorrendben követik egymást, és
+mindegyik a közös függvényekkel kezdődik.
 
 - [`00_kozos_fuggvenyek.ipynb`](notebooks/00_kozos_fuggvenyek.ipynb): az adatbetöltés, a modellek, a tanítás, a kiértékelés és
   az összesítés közös kódja.
@@ -186,5 +248,9 @@ mappában vannak, számsorrendben követik egymást, és mindegyik a közös fü
   összevetés.
 - [`09_megerosito_futas.ipynb`](notebooks/09_megerosito_futas.ipynb): a javított kiosztás ellenőrzése új seedeken,
   előre rögzített állításokkal.
+- [`10_kontrollkiserlet.ipynb`](notebooks/10_kontrollkiserlet.ipynb): a kiosztás két döntésének vizsgálata azonos,
+  4 hálós keretben, véletlen kontrollokkal, új seedeken, előre rögzített állításokkal.
 - [`futtatas_kaggle.ipynb`](notebooks/futtatas_kaggle.ipynb): az összes notebook egy menetben Kaggle-ön, 2 T4
   GPU-n, a 12 órás korlát miatt több munkamenetre bontva.
+- [`futtatas_kaggle_10.ipynb`](notebooks/futtatas_kaggle_10.ipynb): a kontrollkísérlet Kaggle-ön, 2 T4 GPU-n, a
+  rögzített terv lenyomatával.
