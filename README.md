@@ -3,8 +3,10 @@
 A MedMNIST 12 kétdimenziós képosztályozási feladatának közös tanítása ResNet-18 hálózattal. A projekt a különálló
 modellektől a teljes megosztásig terjedő megoldásokat hasonlítja össze, és egy validáción alapuló eljárást ad arra,
 hogy rögzített számú hálózat mellett mely taskok osztozzanak egy hálózaton. A gyakorlatban ez azt jelenti, hogy a 12
-különálló modell helyett 4 hálózat is elég: új seedeken ezek a paraméterek harmadával valamivel pontosabbak is voltak,
-a kiosztáshoz pedig a különálló és a hard sharing alapmodelleken túl nem kell további modellt tanítani.
+különálló modell helyett 4 hálózattal, a paraméterek harmadával is valamivel pontosabb eredmény érhető el. Ezt két, új
+seedeken végzett, előre rögzített kísérlet erősítette meg; a másodikban a kiosztás mindkét döntése a véletlen
+választásnál is jobbnak bizonyult. A kiosztáshoz nem kell további modellt tanítani, mert a különálló és a
+gradiensméréssel futtatott hard sharing alapmodellek futásaiból számítható.
 
 <p align="center"><img src="https://raw.githubusercontent.com/MedMNIST/MedMNIST/main/assets/medmnistv2.jpg" width="900"></p>
 
@@ -24,7 +26,10 @@ többi seed méréseinek átlagából hozza, így egyik sem egyetlen futás mér
 Új seedeken végzett megerősítő futásban, a futás előtt rögzített állításokkal a 4 hálózatos kiosztás átlagos
 teszt-ACC-je 0,78 ponttal (95% CI: 0,12–1,45) haladta meg a 12 különálló modellét, a paraméterek harmadával. A hard
 sharingnél 1,31 ponttal volt pontosabb, és teljesült a nem-rosszabbság AUC-ban a különálló modellekkel, ACC-ben
-pedig a TAG szerinti felosztással szemben (0,5, illetve 1 pontos margóval).
+pedig a TAG szerinti felosztással szemben (0,5, illetve 1 pontos margóval). Egy további, előre rögzített
+kontrollkísérletben, 20 új seeden a kiosztás 0,57 ponttal (95% CI: 0,19–0,94) volt pontosabb a különálló modelleknél,
+és mindkét döntése felülmúlta az azonos szerkezetű véletlen kiosztásokat. Az előny mindkét kísérletben nagyrészt a
+három szerv-taskon jelentkezett, a többi kilenc taskon a kiosztás a különálló modellek szintjén maradt.
 
 <p align="center"><img src="docs/abrak/megosztasi_szerkezetek.svg" width="900"></p>
 
@@ -34,8 +39,8 @@ eljárása a csoportosítás egy formája.*
 ## A konszenzusos hálózatkiosztás
 
 Az eljárás a hálózatok számát rögzíti (itt 4), és két mérésből dönti el, mely taskok kapnak saját vagy közös
-hálózatot. Mindkét mérés a kiírás által amúgy is előírt alapmodellekből származik, így a döntéshez nem kell további
-modellt tanítani.
+hálózatot. Mindkét mérés a kiírás által amúgy is előírt alapmodellek futásaiból származik, a gradienseket a hard
+sharing tanítása közben mérjük, így a döntéshez nem kell további modellt tanítani.
 
 ```mermaid
 flowchart LR
@@ -79,7 +84,8 @@ a 66 taskpárt 5 seeden tanítottuk.
 
 ## Eredmények
 
-A számok a `results/tables` könyvtár fájljaiból származnak, az ott közölt kerekítéssel. Az ACC és az AUC a 12 task
+A számok a `results/tables` és a `results/kontroll_10` mappa fájljaiból származnak, a táblázatokban az ott közölt
+kerekítéssel. Az ACC és az AUC a 12 task
 átlaga a hivatalos teszthalmazon; a különbségek százalékpontban értendők.
 
 A vizsgálat három lépésben készült: a fejlesztési futás eredményei alapján rögzítettük a kiosztás szabályát és az
@@ -96,7 +102,7 @@ flowchart LR
     P --> X["Kontrollkísérlet<br>10, seed 20–39"]
 ```
 
-### Megerősítő futás (`09_megerosites.ipynb`)
+### Megerősítő futás (`09_megerosito_futas.ipynb`)
 
 A konszenzusos kiosztást új seedeken (10–19) értékeltük: ezeknél a tanítóképek sorsolása és az inicializálás is új. Az
 állításokat és a döntési szabályt a futás előtt rögzítettük a `config.yaml` `confirmation` részében: egyoldali páros
@@ -119,7 +125,8 @@ kerültek elbírálásra.
 
 A kiosztás a paraméterek harmadával is felülmúlja a különálló modellek pontosságát, a hatás azonban mérsékelt: a
 konfidencia-intervallum alsó széle 0,12 pont. A hard sharinggel szemben a többlet egyértelmű, ennek ára a négyszeres
-paraméterszám. AUC-ban a négy modell között nincs érdemi különbség.
+paraméterszám. AUC-ban a négy modell átlaga 0,816 és 0,821 között van; formálisan csak a különálló modellekkel
+szembeni nem-rosszabbságot vizsgáltuk, és az teljesült.
 
 ### Kontrollkísérlet (`10_kontrollkiserlet.ipynb`)
 
@@ -158,8 +165,9 @@ fejlesztési validáció éppen ezt a két taskot jelölte ki. A kilenc task át
 validációból additív feltevéssel becsült +0,88 pontnak, AUC-ban pedig nem mutatható ki különbség (−0,05 pont; 95% CI:
 −0,35–0,25). A szerv-hármas közös hálózata a három taskon átlagosan 3,2 ponttal pontosabb a különálló modelleknél,
 véletlenszerűen összeállított hármasok mellett ez a nyereség nem jelentkezik. A különálló modellekkel szembeni előny
-így továbbra is a szerv-taskokhoz köthető: a többi kilenc taskon a négy hálózat átlagosan 0,3 ponttal marad el tőlük,
-és egyetlen taskon sem nagyobb az elmaradás 1,3 pontnál, miközben a tárolt paraméterek száma a harmadára csökken.
+így továbbra is a szerv-taskokhoz köthető: a többi kilenc taskon a négy hálózat a különálló modellek szintjén marad
+(−0,32 pont; 95% CI: −0,80–0,15), és egyetlen taskon sem nagyobb az elmaradás 1,3 pontnál, miközben a tárolt
+paraméterek száma a harmadára csökken.
 
 <p align="center"><img src="results/kontroll_10/figures/tasks.png" width="640"></p>
 
