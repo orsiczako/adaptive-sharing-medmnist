@@ -1,264 +1,157 @@
-# Adaptív paramétermegosztás több orvosi képi feladat közös tanításában
+# Adaptív paramétermegosztás orvosi képek osztályozásában
 
-A MedMNIST 12 kétdimenziós képosztályozási feladatának közös tanítása ResNet-18 hálózattal. A projekt a különálló
-modellektől a teljes megosztásig terjedő megoldásokat hasonlítja össze, és egy validáción alapuló eljárást ad arra,
-hogy rögzített számú hálózat mellett mely taskok osztozzanak egy hálózaton. A gyakorlatban ez azt jelenti, hogy a 12
-különálló modell helyett 4 hálózattal, a paraméterek harmadával is valamivel pontosabb eredmény érhető el. Ezt két, új
-seedeken végzett, előre rögzített kísérlet erősítette meg; a másodikban a kiosztás mindkét döntése a véletlen
-választásnál is jobbnak bizonyult. A kiosztáshoz nem kell további modellt tanítani, mert a különálló és a
-gradiensméréssel futtatott hard sharing alapmodellek futásaiból számítható.
+Mely feladatokat érdemes közös hálózaton tanítani, ha tizenkét különálló hálózat helyett csak négyet szeretnénk tárolni? A [MedMNIST v2](https://doi.org/10.1038/s41597-022-01721-8) tizenkét kétdimenziós feladatán a kiválasztott kiosztás **134,07 millióról 44,72 millióra** csökkentette a tárolt paraméterek számát. A 20 ismétléses kontrollkísérletben a feladatonként átlagolt pontosság 66,82%-ról 67,39%-ra nőtt.
 
-<p align="center"><img src="https://raw.githubusercontent.com/MedMNIST/MedMNIST/main/assets/medmnistv2.jpg" width="900"></p>
+**Az eredmény erősen függ a három CT-nézet súlyától.** Ha mindhárom külön feladat, az előny +0,57 százalékpont. Ha együtt egy egységnek számítanak, az előny +0,03 százalékpont. Az ismert közös képforrás és a validációs pontosság alapján gradiensmérés nélkül is ugyanezt a kiosztást kapjuk. Az eljárás önálló többletértékét ezért [új feladatokon vizsgáljuk](#külső-vizsgálat-és-érzékenységvizsgálatok). Ehhez a kísérlethez egyelőre csak a terv és a futtatható kód áll rendelkezésre.
 
-*A MedMNIST v2 adatkészletei ([Yang et al., 2023](https://doi.org/10.1038/s41597-022-01721-8)). A projekt a felső két
-sor 12 kétdimenziós adatkészletét használja.*
+## A kiosztás szabálya
 
-## Összefoglaló
+Egy hálózat azonos jellemzőkinyerő törzset és feladatonként külön kimeneti réteget jelent. A fejlesztési szakaszban különálló modelleket és egy teljesen közös törzsű modellt tanítunk. A kiosztáshoz két mennyiséget mérünk.
 
-Ha több feladatot egyetlen hálózat tanul, a paraméterszám gyakorlatilag független lesz a taskok számától, a közös
-reprezentáció azonban egyes taskoknak árt (negatív transzfer). A projekt a megosztás lehetséges szintjeit egységes
-keretben hasonlítja össze: a különálló modellektől a hard sharingen, a taskspecifikus fejeken, az adaptereken és a
-részleges megosztáson át a mixture-of-experts routingig, valamint a taskok csoportosításáig és a gradiens alapú
-multi-task optimalizálókig. A saját eljárás, a konszenzusos hálózatkiosztás, a megosztástól legtöbbet vesztő taskoknak
-saját hálózatot ad, a gradienseik alapján egy irányba tanuló taskokat pedig közös hálózatra teszi. Mindkét döntést a
-többi seed méréseinek átlagából hozza, így egyik sem egyetlen futás mérési zajára épül.
+1. **Gradiensen alapuló csoportképzés.** A közös hálózat első 50 tanítási körében minden ötödik lépés után feladatonként 64 tanítóképen kiszámítjuk a törzs gradienseit. A páronkénti koszinuszokat a fejlesztési ismétlések között átlagoljuk. A mediántól számított, skálázott medián abszolút eltéréssel normált érték 3 felett kapcsolatot jelöl. Az összefüggő csoportok saját törzset kapnak.
+2. **Validációs veszteség.** Feladatonként kivonjuk a közös modell validációs pontosságát a különálló modelléből. A csoportokon kívül a legtöbbet vesztő feladatoknak önálló törzset adunk. Egy törzset fenntartunk a többi feladatnak.
 
-Új seedeken végzett megerősítő futásban, a futás előtt rögzített állításokkal a 4 hálózatos kiosztás átlagos
-teszt-ACC-je 0,78 ponttal (95% CI: 0,12–1,45) haladta meg a 12 különálló modellét, a paraméterek harmadával. A hard
-sharingnél 1,31 ponttal volt pontosabb, és teljesült a nem-rosszabbság AUC-ban a különálló modellekkel, ACC-ben
-pedig a TAG szerinti felosztással szemben (0,5, illetve 1 pontos margóval). Egy további, előre rögzített
-kontrollkísérletben, 20 új seeden a kiosztás 0,57 ponttal (95% CI: 0,19–0,94) volt pontosabb a különálló modelleknél,
-és mindkét döntése felülmúlta az azonos szerkezetű véletlen kiosztásokat. Az előny mindkét kísérletben nagyrészt a
-három szerv-taskon jelentkezett, a többi kilenc taskon a kiosztás a különálló modellek szintjén maradt.
+A 0–9 közötti véletlen magok alapján kiválasztott négy törzs a következőképpen oszlik meg.
 
-<p align="center"><img src="docs/abrak/megosztasi_szerkezetek.svg" width="900"></p>
+| Törzs | Feladatok | A döntés alapja |
+|---|---|---|
+| 1 | PathMNIST | A közös modell validációs hátránya 5,21 százalékpont |
+| 2 | BloodMNIST | A közös modell validációs hátránya 3,53 százalékpont |
+| 3 | OrganAMNIST, OrganCMNIST, OrganSMNIST | A három CT-nézet gradienskoszinusza kiugró |
+| 4 | ChestMNIST, DermaMNIST, OCTMNIST, PneumoniaMNIST, RetinaMNIST, BreastMNIST, TissueMNIST | A többi hét feladat közös törzse |
 
-*A megosztás szerkezetei 3 task (A, B, C) esetén: szürkével a közös, színesen a taskspecifikus részek. A projekt saját
-eljárása a csoportosítás egy formája.*
+A három nézetet eleve egy csoportnak tekintő kézi szabály a validációval együtt pontosan visszaadja a fenti felosztást. A **csak validációs szabály** ettől eltér. A PathMNIST, a BloodMNIST és a PneumoniaMNIST kapna külön törzset. A korábbi kísérletekben ezt a harmadik változatot nem tanítottuk önálló kontrollként.
 
-## A konszenzusos hálózatkiosztás
+## A 10-es kontrollkísérlet eredményei
 
-Az eljárás a hálózatok számát rögzíti (itt 4), és két mérésből dönti el, mely taskok kapnak saját vagy közös
-hálózatot. Mindkét mérés a kiírás által amúgy is előírt alapmodellek futásaiból származik, a gradienseket a hard
-sharing tanítása közben mérjük, így a döntéshez nem kell további modellt tanítani.
+A 20–39 közötti véletlen magok mindegyikénél azonos tanítóképeket és kötegsorrendet használtunk minden karban. Feladatonként 200 képet választottunk ki. Az összes összevetés a hivatalos tesztmintára vonatkozik. A pontosság (ACC) a helyes döntések aránya, a többcímkés ChestMNIST esetén címkénként átlagolva.
 
-```mermaid
-flowchart LR
-    S["Különálló modellek<br>a többi seeden"] --> L["Megosztási veszteség<br>a validációs halmazon"]
-    H["Hard sharing<br>a többi seeden<br>gradiensméréssel"] --> L
-    H --> C["Átlagos gradiens-koszinusz<br>taskpáronként"]
-    C --> G["Csoportok a<br>gradiens-egyezés szerint"]
-    G --> K["Kiosztás 4 hálózatra"]
-    L --> K
-    K --> T["Tanítás a kiosztott<br>hálózatokkal"]
+| Kar | Kiosztás | Törzsek | Tanítások | Átlagos ACC |
+|---|---|---:|---:|---:|
+| A | A kiválasztott kiosztás | 4 | 20 | 67,39% |
+| B | Az Organ-hármas rögzített, a két önálló feladatot sorsoljuk | 4 | 60 | 67,03% |
+| C | A PathMNIST és a BloodMNIST önálló, a háromtagú csoportot sorsoljuk | 4 | 60 | 66,85% |
+| D | Minden feladat külön hálózatot kap | 12 | 20 | 66,82% |
+
+A B és C kar három sorsolását először magonként átlagoltuk. A minta így **20 páros különbség**. A táblázat százalékpontban közli a becslést és az egyedi, kétoldali 95%-os t-intervallumot. Az egyoldali páros t-próbák szintje 0,025. A H1 teljesülése után a H2 és H3 esetén Holm-korrekciót alkalmaztunk.
+
+| Próba | Összevetés | Eltérés | 95%-os intervallum | Döntési p |
+|---|---|---:|---:|---:|
+| H1 | A − B, kilenc feladat az Organ nélkül | +0,457 | +0,192 … +0,722 | 0,00094 |
+| H2 | A − C, mind a tizenkét feladat | +0,543 | +0,277 … +0,809 | 0,00041 |
+| H3 | A − D, mind a tizenkét feladat | +0,566 | +0,187 … +0,944 | 0,00277 |
+
+Mindhárom feltétel teljesült. A **H1** a két önálló feladat kiválasztását méri a véletlen választáshoz képest. A PathMNIST és a BloodMNIST átlagosan 3,347 pontot nyert, a másik hét feladat átlagosan 0,369 pontot veszített. Ugyanezen a kilenc feladaton az AUC-különbség −0,050 pont volt (−0,351 … +0,252). A H1 eredményéből így sem minden feladatra kiterjedő javulás, sem a különálló hálózatokkal szembeni fölény nem következik.
+
+### Mennyit változtat a CT-nézetek súlya?
+
+Az OrganAMNIST, OrganCMNIST és OrganSMNIST ugyanazon hasi CT-forrás három síkbeli nézetét képviseli. A terv külön kérte az Organ-hármas, a többi kilenc feladat és az összevont Organ-csoport vizsgálatát. Az alábbi bontás leíró jellegű, a H3 eredeti végpontja a tizenkét feladat átlaga.
+
+| A − D, tesztpontosság | 09-es vizsgálat, 10 mag | 10-es vizsgálat, 20 mag |
+|---|---:|---:|
+| Mind a tizenkét feladat | +0,783 [+0,116 … +1,449] | +0,566 [+0,187 … +0,944] |
+| Csak a három Organ-feladat | +3,435 [+1,711 … +5,159] | +3,236 [+2,624 … +3,848] |
+| A másik kilenc feladat | −0,102 [−0,800 … +0,597] | −0,324 [−0,798 … +0,149] |
+| Az Organ-hármas együtt egy egység | +0,252 [−0,394 … +0,898] | +0,032 [−0,396 … +0,459] |
+
+A 10-es kísérletben az Organ-hármas +0,809 ponttal, a másik kilenc feladat −0,243 ponttal járult hozzá a teljes átlaghoz. Az utolsó sorban a három nézet együttes súlya 25%-ról 10%-ra csökken. Ezzel az A és C kar különbsége is közel nullára változik (−0,002 pont, −0,293 … +0,289). A nullát tartalmazó intervallum önmagában nem igazol egyenértékűséget.
+
+![Az A, B és C kar feladatonkénti eltérése a D kartól a 10-es kísérletben](results/kontroll_10/figures/tasks.png)
+
+A legnagyobb átlagos visszaesés a BreastMNIST-en mérhető, −1,282 pont (−2,876 … +0,311). A [11-es füzet](notebooks/11_publikacios_ellenorzes.ipynb) az összes feladatra közli az egyedi intervallumokat és a tizenkét utólagos, kétoldali próba Holm-korrekcióját. Az előjelcserés érzékenységvizsgálatban és egy-egy mag kihagyásakor is teljesült a H1–H3 döntési feltétele.
+
+[Nyert és veszített pontok feladatonként](results/kontroll_10/tables/tasks.csv) · [Döntési tábla](results/kontroll_10/tables/claims.csv) · [Páros különbségek](results/kontroll_10/tables/seed_differences.csv) · [Nyers adatok](results/kontroll_10/runs)
+
+## A 09-es vizsgálat és a bizonyíték határai
+
+A 10–19 közötti magoknál az inicializálás és a tanítóképek sorsolása változott. A C1 önálló, a C2–C4 együttesen Holm-korrigált egyoldali próbák, 0,025-ös szinten. A C3 és a C4 előírt megengedett hátrányt vizsgál. Egyik sem fölénypróba.
+
+| Próba | A konszenzus viszonyítási alapja | Eltérés százalékpontban | 95%-os intervallum | Döntési p |
+|---|---|---:|---:|---:|
+| C1 | Különálló modellek, ACC | +0,783 | +0,116 … +1,449 | 0,01309 |
+| C2 | Teljes megosztás, ACC | +1,306 | +0,718 … +1,893 | 0,00071 |
+| C3 | Különálló modellek, AUC, 0,5 pontos határ | +0,106 | −0,251 … +0,463 | 0,00198 |
+| C4 | Elsőrendű affinitás, ACC, 1 pontos határ | +0,530 | +0,005 … +1,055 | 0,00015 |
+
+**A korábbi `tag4` elnevezés értelmezése.** A [00-s füzet](notebooks/00_kozos_fuggvenyek.ipynb) a gradiensek skalárszorzatából, a tanulási rátából és a célfeladat veszteségéből becsüli a relatív változást. Ez a [TAG](https://arxiv.org/abs/2109.04617) elsőrendű közelítése. A C4 kizárólag erre a változatra érvényes. A 12-es vizsgálat külön méri a tényleges virtuális lépés utáni veszteséget.
+
+**Időrend.** A [09-es füzet](notebooks/09_megerosito_futas.ipynb) futási metaadata 2026. december 12-i, a [C1–C4 konfiguráció](https://github.com/orsiczako/adaptive-sharing-medmnist/commit/7c0968f) december 17-én került a Gitbe. Az előzetes rögzítés a nyilvános történetből nem igazolható. A 10-es [terv](https://github.com/orsiczako/adaptive-sharing-medmnist/commit/8213ded) a Gitben megelőzi a [közölt méréseket](https://github.com/orsiczako/adaptive-sharing-medmnist/commit/1ddc735). A 160 eredmény azonos tervlenyomatot tartalmaz. A tényleges tanításkezdet igazolásához a Kaggle bemeneti verziójának és futási naplójának időbélyege is szükséges.
+
+**Az ismétlések köre.** A tesztképek változatlanok, a különböző magok tanítómintái átfedhetnek. A 0–9 közötti magok rekonstruált tanítómintáinak uniója 20 386 kép. A BreastMNIST-en a későbbi 200 tanítókép közül átlagosan 199 már szerepelt ebben az unióban. A közölt intervallumok a tanítás változékonyságára vonatkoznak. Új betegek, intézmények vagy feladatok közötti bizonytalanságot nem mérnek.
+
+## Fejlesztés és számítási költség
+
+A 01–08-as füzetek a különálló és közös modellek mellett feladatspecifikus fejeket, adaptereket, részleges megosztást, szakértői hálózatokat, különböző feladatcsoportosításokat és többfeladatos optimalizálókat vizsgálnak. A 28 képpontos fejlesztési sorozatban a kezdeti `budget4` az adott mag gradiensmérését használta. Tízből háromszor további feladatokat is összekapcsolt. A 09-es változat ezért a fejlesztési magok átlagát veszi.
+
+| Modell a 28 képpontos fejlesztésben | ACC | AUC | Tárolt paraméter (millió) | 128 kép ideje (ms) |
+|---|---:|---:|---:|---:|
+| Különálló hálózatok | 0,671 | 0,819 | 134,073 | 27,292 |
+| Teljes megosztás | 0,661 | 0,819 | 11,216 | 27,333 |
+| Adapterek | 0,659 | 0,820 | 15,148 | 29,386 |
+| Két felső szakasz feladatonként | 0,667 | 0,818 | 126,644 | 27,752 |
+| Négy törzs páronkénti transzferrel | 0,671 | 0,821 | 44,723 | 28,597 |
+| Négy törzs elsőrendű affinitással | 0,669 | 0,819 | 44,723 | 28,683 |
+| Eredeti négytörzsű kiosztás | 0,675 | 0,819 | 44,723 | 28,546 |
+
+A kisebb modellkészlet elsősorban **tárhelyet takarít meg**. A 4 és a 12 törzsű változatban egy kép ugyanúgy egy törzsön fut át. A [07-es mérés](notebooks/07_hatekonysag.ipynb) mindkettőnél 11,17 millió aktív paramétert és képenként 0,913 milliárd lebegőpontos műveletet mutatott. A fejlesztési alapmodellek összesített modellideje 57,12 perc volt. A 10-es kísérlet 160 tanítása és értékelése együtt 5,16 modellórát igényelt Tesla T4-en, adat-előkészítés nélkül. Párhuzamos futáskor az eltelt idő ettől eltér.
+
+**64 képpont és ImageNet-előtanítás.** A 06-os sorozatban az eredeti `budget4` pontosságkülönbsége a különálló modellekhez mérve +0,57 pont volt (−0,18 … +1,32, korrigált p = 0,2427). Az utólag rekonstruált konszenzus a PathMNIST-et és az OCTMNIST-et választaná külön. Ehhez a választáshoz a 06-os sorozatból nem rendelhető megerősítő teszteredmény. A felbontás és az előtanítás hatása ebben az összevetésben összefonódik.
+
+[Teljes táblázat](results/tables/summary.md) · [64 képpontos összevetések](results/tables/pretrained_64px_comparison.md) · [Pontosság és paraméterszám](results/figures/pareto.png) · [Megosztási szerkezetek](docs/abrak/megosztasi_szerkezetek.svg)
+
+## Külső vizsgálat és érzékenységvizsgálatok
+
+A [12-es terv](vizsgalat_12.yaml) a **kiosztás szabályát** vizsgálja új feladatokon. Az öt [MedIMeta](https://doi.org/10.1038/s41597-025-04866-4)-feladat a fehérvérsejtek morfológiáját, két különböző szemfenéki célváltozót, emlőelváltozásokat és bőrelváltozásokat fed le. Az [adatkiadásból](https://doi.org/10.5281/zenodo.7884735) forrásonként egy feladat szerepel, a kiadott tanító-, validációs és tesztfelosztás szerint. A korábbi modellek súlyait nem visszük át.
+
+A külső beállítás és a rögzített források együttes SHA-256 lenyomata `a865e6a6772f267021b87996b53d0026c5609397c8a49d062cbb916e70543ff0`.
+
+A külső vizsgálatban tíz fejlesztési magon két alapmodell és öt, az összes feladatpárt lefedő elrendezés tanul. Ez 70 tanítás. A kiválasztás után húsz új magon az öt feladat mind a 25 lehetséges, három nem üres csoportra bontott kiosztását és a két alapmodellt tanítjuk. Ez 540 további tanítás. Azonos kiosztás esetén a szabályok közös mérést kapnak.
+
+* **Elsődleges kérdés.** Pontosabb-e a konszenzus a 25 kiosztás egyenletes átlagánál? A kiválasztott kiosztás az átlagban is szerepel. A párosítás egysége a mag, így 20 különbségből számolunk.
+* **Másodlagos kérdések.** Az elsődleges próba teljesülése után következik a kizárólag validációs, a kézi csoportot használó, a virtuális lépéses és a [tanult lineáris becslőn](https://arxiv.org/abs/2303.14582) alapuló kontroll. A négy egyoldali próbára Holm-korrekció vonatkozik. Azonos kiosztás esetén a külön hozzájárulás nem azonosítható.
+* **Leíró eredmények.** A feladatonkénti pontosság, a kiegyensúlyozott pontosság, az AUC, a legnagyobb visszaesés, a rangsor és a számítási igény is megmarad. A gradienskoszinusz és az [elsőrendű affinitás](https://arxiv.org/abs/2602.18591) külön kontroll. Az utóbbi az ETAP lineáris összetevőjét használja, a tanult nemlineáris korrekciót nem.
+
+A MedMNIST hat külön indítható sorozata a már látott tesztkészleteken vizsgálja az érzékenységet. Ezek mindegyikében szerepel a 09-es eredeti kiosztás és az adott beállítás fejlesztési mintáján újraszámolt konszenzus. A tanítóméretek összevetéséhez egymásba ágyazott mintákat használunk. Rögzített számú tanítási kör mellett a nagyobb minta több frissítést is jelent.
+
+## Futtatás
+
+### A meglévő eredmények ellenőrzése
+
+A repó gyökeréből, Python 3.11 vagy újabb környezetben telepítsd a [függőségeket](requirements.txt), majd nyisd meg a [11-es füzetet](notebooks/11_publikacios_ellenorzes.ipynb). A teljes ellenőrzés CPU-n fut. A nyers mérőszámokat olvassa, képeket nem tölt le, a korábbi eredményeket érintetlenül hagyja.
+
+```bash
+python -m pip install -r requirements.txt
+jupyter notebook notebooks/11_publikacios_ellenorzes.ipynb
 ```
 
-Az első mérés a gradiensek egyezése. A hard sharing modell tanításának első felében minden 5. lépésben taskonként 64
-képen kiszámítjuk a közös paraméterekre vett gradienseket és ezek páronkénti koszinuszát. A taskpárok átlagos
-koszinuszából robusztus z-értéket képzünk (medián és 1,4826·MAD), a 3-nál nagyobb z-értékű párok összekapcsolódnak, és
-az összefüggő taskok egy-egy csoportot alkotnak, amely saját hálózatot kap. A második mérés a megosztási veszteség,
-vagyis az, hogy egy task a validációs halmazon mennyivel pontosabb a különálló modellben, mint a hard sharing
-modellben. A megmaradó hálózatokat a csoportokon kívüli taskok közül a legtöbbet vesztők kapják, a többi task egy közös
-hálózaton osztozik.
-
-Mindkét mennyiséget a többi seed méréseinek átlagából számoljuk; az új seedeken a fejlesztési futás 10 seedjének átlaga
-dönt. A gradiens-egyezés eredetileg a saját seed mérésére épült. A fejlesztési futásban ez 10-ből 3 seedben a
-szerv-taskokon kívül további, a legtöbb seedben elő sem forduló párokat is összekapcsolt, és e 3 seed átlagában a
-kiosztás már a validációs halmazon is elmaradt a különálló modellektől. Az átlagolással a gradiens-egyezés a fejlesztési futás
-mind a 10 seedjében csak a három szerv-taskot (organamnist, organcmnist, organsmnist) kapcsolja össze. A megerősítő
-futás minden seedjében így a pathmnist és a bloodmnist kapott saját hálózatot, a három szerv-task egy közöset, a
-többi 7 task pedig egy közös hálózaton osztozott.
-
-<p align="center"><img src="docs/abrak/gradiens_konfliktus.svg" width="640"></p>
-
-*(a) Két task ütköző gradiense: az összegükkel tett közös gradienslépés a 2. task veszteségét növeli. (b) A PCGrad
-([Yu et al., 2020](https://arxiv.org/abs/2001.06782)) ilyenkor a gradienseket egymás normálsíkjára vetíti. A
-konszenzusos kiosztás az ütközést nem az optimalizálásban kezeli: a kiugróan egy irányba tanuló taskok külön közös
-hálózatot kapnak, a megosztástól legtöbbet vesztők pedig sajátot.*
-
-A két ismert csoportosító módszert azonos, 4 hálózatnyi keretben, kimerítő partíciókereséssel vetjük össze. A TAG
-([Fifty et al., 2021](https://arxiv.org/abs/2109.04617)) egyetlen közös tanítás alatt méri, hogyan hat egy task
-gradienslépése a többi task veszteségére. A páronkénti transzferen alapuló csoportosítás
-([Standley et al., 2020](https://arxiv.org/abs/1905.07553)) a taskpárok közös hálózatainak tanítását igényli; itt mind
-a 66 taskpárt 5 seeden tanítottuk.
-
-## Eredmények
-
-A számok a `results/tables` és a `results/kontroll_10` mappa fájljaiból származnak, a táblázatokban az ott közölt
-kerekítéssel. Az ACC és az AUC a 12 task
-átlaga a hivatalos teszthalmazon; a különbségek százalékpontban értendők.
-
-A vizsgálat három lépésben készült: a fejlesztési futás eredményei alapján rögzítettük a kiosztás szabályát és az
-ellenőrizendő állításokat, ezeket új seedeken vizsgáltuk, végül egy újabb, előre rögzített kísérletben a kiosztás
-döntéseit véletlen kontrollokkal vetettük össze.
-
-```mermaid
-flowchart LR
-    D["Fejlesztési futás<br>01–08, seed 0–9"] --> E["Az eredeti kiosztás<br>3 seedben instabil"]
-    E --> K["Konszenzusos kiosztás"]
-    K --> C["Állítások rögzítése<br>config.yaml"]
-    C --> M["Megerősítő futás<br>09, seed 10–19"]
-    M --> P["Kontrollterv rögzítése<br>kontroll_10.yaml"]
-    P --> X["Kontrollkísérlet<br>10, seed 20–39"]
-```
-
-### Megerősítő futás (`09_megerosito_futas.ipynb`)
-
-A konszenzusos kiosztást új seedeken (10–19) értékeltük: ezeknél a tanítóképek sorsolása és az inicializálás is új. Az
-állításokat és a döntési szabályt a futás előtt rögzítettük a `config.yaml` `confirmation` részében: egyoldali páros
-t-próba a seedek között, α = 0,025. Az elsődleges állítás (C1) önállóan, a másodlagosak Holm-korrekcióval együtt
-kerültek elbírálásra.
-
-| | összevetés | különbség [95% CI] | p (Holm) | eredmény |
-|---|---|---|---:|---|
-| C1 | konszenzusos kiosztás – különálló modellek (ACC) | +0.78 [+0.12; +1.45] | 0.0131 | teljesült |
-| C2 | konszenzusos kiosztás – hard sharing (ACC) | +1.31 [+0.72; +1.89] | 0.0007 | teljesült |
-| C3 | konszenzusos kiosztás – különálló modellek (AUC, 0,5 pontos nem-rosszabbsági margó) | +0.11 [-0.25; +0.46] | 0.002 | teljesült |
-| C4 | konszenzusos kiosztás – TAG szerinti felosztás (ACC, 1 pontos nem-rosszabbsági margó) | +0.53 [+0.00; +1.05] | 0.0002 | teljesült |
-
-| | ACC | AUC | paraméterek (M) |
-|---|---|---|---:|
-| különálló modellek | 0.670 ± 0.009 | 0.816 ± 0.005 | 134.07 |
-| hard sharing | 0.665 ± 0.009 | 0.821 ± 0.005 | 11.22 |
-| konszenzusos kiosztás | 0.678 ± 0.009 | 0.817 ± 0.004 | 44.72 |
-| TAG szerinti felosztás | 0.673 ± 0.011 | 0.819 ± 0.007 | 44.72 |
-
-A kiosztás a paraméterek harmadával is felülmúlja a különálló modellek pontosságát, a hatás azonban mérsékelt: a
-konfidencia-intervallum alsó széle 0,12 pont. A hard sharinggel szemben a többlet egyértelmű, ennek ára a négyszeres
-paraméterszám. AUC-ban a négy modell átlaga 0,816 és 0,821 között van; formálisan csak a különálló modellekkel
-szembeni nem-rosszabbságot vizsgáltuk, és az teljesült.
-
-### Kontrollkísérlet (`10_kontrollkiserlet.ipynb`)
-
-A megerősítő futásban mért előny utólagos, taskonkénti bontás szerint nagyrészt a három szerv-taskhoz köthető (+3,44
-pont; 95% CI: 1,71–5,16), a többi kilenc taskon a négy hálózat a különálló modellek szintjén maradt (−0,10 pont; 95%
-CI: −0,80–0,60). Ebből nem dönthető el, hogy maga a kiosztás hordoz-e információt, vagy azonos szerkezetű véletlen
-kiosztás is hasonló eredményt adna. Ezért egy újabb, előre rögzített kísérletben a kiosztás két döntését, a pathmnist
-és a bloodmnist saját hálózatát, valamint a három szerv-task közös hálózatát véletlen kontrollokkal vetettük össze.
-Mind a négy kar azonos kóddal és beállításokkal, 20 új seeden (20–39) tanult, egy-egy seeden belül azonos
-tanítóképekkel.
-
-| kar | kiosztás | hálózatok |
-|---|---|---:|
-| A | a 09-es konszenzusos kiosztás | 4 |
-| B | a szerv-hármas közös hálózaton, a két saját hálózatot két véletlenszerűen választott task kapja | 4 |
-| C | a pathmnist és a bloodmnist saját hálózaton, a hármas véletlenszerű | 4 |
-| D | 12 különálló modell | 12 |
-
-A B és a C kar seedenként 3 előre kisorsolt kiosztással tanult, ezek eredményét seedenként átlagoltuk. Az elsődleges
-állítás (H1) szerint az A kar a kilenc nem szerv-taskon pontosabb a B karnál, a másodlagos állítások szerint mind a 12
-taskon pontosabb a C karnál (H2) és a különálló modelleknél (H3). A másodlagos állításokat csak H1 teljesülése esetén
-értékeltük megerősítő jelleggel, egymás között Holm-korrekcióval. Mindhárom összevetés egyoldali páros t-próba a
-seedenkénti átlagos teszt-ACC-n, α = 0,025.
-
-| | összevetés | különbség [95% CI] | p | eredmény |
-|---|---|---|---:|---|
-| H1 | A − B, a 9 nem szerv-task (ACC) | +0.46 [+0.19; +0.72] | 0.0009 | teljesült |
-| H2 | A − C, 12 task (ACC) | +0.54 [+0.28; +0.81] | 0.0004 | teljesült |
-| H3 | A − D, 12 task (ACC) | +0.57 [+0.19; +0.94] | 0.0028 | teljesült |
-
-*A H2 és a H3 p-értéke Holm-korrigált.*
-
-A kiosztás mindkét döntésének kimutatható hatása van. A pathmnist pontossága saját hálózattal 4,2, a bloodmnist-é 2,5
-ponttal magasabb, mint a B kar véletlen kiosztásaiban, ahol e két task jellemzően a közös hálózaton marad, és a
-fejlesztési validáció éppen ezt a két taskot jelölte ki. A kilenc task átlagán mért hatás nagyjából fele a fejlesztési
-validációból additív feltevéssel becsült +0,88 pontnak, AUC-ban pedig nem mutatható ki különbség (−0,05 pont; 95% CI:
-−0,35–0,25). A szerv-hármas közös hálózata a három taskon átlagosan 3,2 ponttal pontosabb a különálló modelleknél,
-véletlenszerűen összeállított hármasok mellett ez a nyereség nem jelentkezik. A különálló modellekkel szembeni előny
-így továbbra is a szerv-taskokhoz köthető: a többi kilenc taskon a négy hálózat a különálló modellek szintjén marad
-(−0,32 pont; 95% CI: −0,80–0,15), és egyetlen taskon sem nagyobb az elmaradás 1,3 pontnál, miközben a tárolt
-paraméterek száma a harmadára csökken.
-
-<p align="center"><img src="results/kontroll_10/figures/tasks.png" width="640"></p>
-
-*Az A–C kar taskonkénti ACC-eltérése a különálló modellektől (D kar) a teszthalmazon, 20 seed átlagában.*
-
-A kísérlet a korábbi futásokkal azonos hivatalos tesztmintán értékel, így a következtetés erre a 12 taskra és erre a
-tesztmintára érvényes. További korlát, hogy a szerv-hármas ugyanazon hasi CT-felvételek három síkbeli nézete, ezért
-szakértői beosztással is egy csoportba kerülne; a szabály kézi beosztással szembeni előnye csak egy másik taskkészleten
-volna vizsgálható. A kísérleti tervet, a 120 kisorsolt kiosztást és a döntési szabályt
-([`kontroll_10.yaml`](kontroll_10.yaml)), valamint a teljes futáslistát ([`kontroll_10_terv.json`](kontroll_10_terv.json))
-a futás előtt rögzítettük. A rögzítés idejét a futás bemeneteként feltöltött Kaggle-adatkészlet verziója igazolja, a
-futás minden eredményfájlja pedig tartalmazza a terv SHA-256 lenyomatát:
+A [10-es külön indító](notebooks/kontroll_10_inditas.ipynb) kibontott repót vár Kaggle-bemenetként. Az `elemzés` mód a kész fájlokból számol, az `újratanítás` üres eredménykészlettel indul, a `folytatás` kizárólag a megjelölt mentést használja. Az eredeti öt fájl lenyomatát a [teljes futáslista](kontroll_10_terv.json) rögzíti. A [10-es terv](kontroll_10.yaml) SHA-256 azonosítója a forrásokat és a futáslistát is magában foglaló rekordra vonatkozik.
 
 ```text
 fac36bf8d5c09ac2de80e391b0a931af56db4ba4023ee4e58fb501dfd78dc031
 ```
 
-A nyers futások, a táblák és az ábrák a [`results/kontroll_10/`](results/kontroll_10) mappában vannak.
+### Új kísérlet Kaggle-ön
 
-### Fejlesztési futás (`01`–`08`)
+1. Importáld a [12-es indítót](notebooks/futtatas_kaggle_12.ipynb). Engedélyezd az internetet, és válassz lehetőleg két T4 gyorsítót. Egy gyorsítóval is használható.
+2. Az első cellában válaszd ki a beállítást. Az alapértelmezés a külső vizsgálat. A forrásfájlok a [rögzített változatból](https://github.com/orsiczako/adaptive-sharing-medmnist/tree/76a65a78349c4a549fcb9f67cf99ffd80bba5ac5) töltődnek le. Az indító a csatolt, egyező lenyomatú helyi példányokat is felismeri.
+3. Őrizd meg a Kaggle-verziót, a futási naplót és a `vizsgalat_12_<beállítás>.zip` fájlt. Több munkamenet esetén a következőhöz csatold az előző mentést, hagyd változatlanul a beállítást, és válaszd a `folytatás` módot.
+4. A teljes archívum az `elemzés` móddal újraszámolható. A hiányos sorozatból nem készül döntés. Az `ellenőrzés` mód a programokat és a tervet ellenőrzi tanítás nélkül.
 
-A kiírás szerinti összehasonlítás 10 seeden (0–9). A táblázat a legfontosabb modellek átlagát mutatja; a teljes
-táblázat a `results/tables/summary.md`, a páros összehasonlítások 95%-os konfidencia-intervallummal és
-Holm-korrekcióval a notebookokban és a `results/tables` többi fájljában találhatók.
+| Beállítás | Adatok | Hálózat | Feladatonkénti tanítóméret |
+|---|---|---|---:|
+| `medimeta` | MedIMeta, 64 × 64 | Előtanított ResNet-18 | 200 |
+| `r64` | MedMNIST, 64 × 64 | Előtanított ResNet-18 | 200 |
+| `mobile` | MedMNIST, 64 × 64 | Előtanított MobileNetV3-Small | 200 |
+| `n50`, `n100`, `n200`, `n500` | MedMNIST, 28 × 28 | ResNet-18 előtanítás nélkül | 50, 100, 200, 500 |
 
-| modell | | ACC | AUC | paraméterek (M) | latency (ms / batch) |
-|---|---|---:|---:|---:|---:|
-| `separate` | 12 különálló hálózat | 0.671 | 0.819 | 134.073 | 27.292 |
-| `hard` | közös törzs, lineáris fejek | 0.661 | 0.819 | 11.216 | 27.333 |
-| `heads` | közös enkóder, kétrétegű fejek | 0.645 | 0.811 | 12.768 | 27.588 |
-| `adapters` | taskonkénti adapterek a felső 2 szakaszban | 0.659 | 0.82 | 15.148 | 29.386 |
-| `private-top2` | a felső 2 szakasz taskonként külön | 0.667 | 0.818 | 126.644 | 27.752 |
-| `moe-task-top1` | 4 szakértő, task-azonosítós kapu, top-1 | 0.663 | 0.819 | 12.527 | 30.523 |
-| `moe-input` | 4 szakértő, a bemenet szerinti kapu | 0.662 | 0.82 | 12.533 | 36.445 |
-| `joint-famo` | hard sharing FAMO-optimalizálással | 0.663 | 0.825 | 11.216 | 27.333 |
-| `grouped-agree` | a gradiens-egyezés szerinti csoportok | 0.667 | 0.821 | 22.385 | 28.336 |
-| `pair4` | 4 hálózat, páronkénti transzfer szerint | 0.671 | 0.821 | 44.723 | 28.597 |
-| `tag4` | 4 hálózat, TAG szerint | 0.669 | 0.819 | 44.723 | 28.683 |
-| `budget4` | 4 hálózat, az eredeti (saját seedre épülő) kiosztás | 0.675 | 0.819 | 44.723 | 28.546 |
+## Füzetek és források
 
-A teljes megosztás a paraméterszámot csaknem tizenkettedére csökkenti, cserébe átlagosan 1 ponttal pontatlanabb, és a
-veszteség néhány taskra koncentrálódik: a pathmnist 9,5 pontot veszít a különálló modelljéhez képest. A
-taskspecifikus kapacitás olcsó formái ezen nem segítenek, az adapterek és a mixture-of-experts változatok a hard
-sharing szintjén maradnak, a sűrű, task-azonosítós kapu pedig rosszabb is nála. A felső szakaszok taskonkénti
-másolása fokozatosan visszahozza a különálló modellek pontosságát, de a paraméterszámukat is. A multi-task
-optimalizálók (bizonytalanság alapú súlyozás, PCGrad, CAGrad, FAMO) ACC-ben nem tértek el szignifikánsan a hard
-sharingtől, ami összhangban van [Xin et al. (2022)](https://arxiv.org/abs/2209.11379) és
-[Kurin et al. (2022)](https://arxiv.org/abs/2201.04122) megfigyelésével, hogy ezek a módszerek jól megválasztott
-súlyozott összeghez képest nem hoznak rendszeres javulást.
-
-A legtöbbet a taskok csoportosítása hozta. A három szerv-task közös hálózata ezeken a taskokon 3,12 ponttal
-(95% CI: 2,19–4,05) pontosabb a hard sharingnél, és ugyanekkora véletlen csoportoknál is 3,35 ponttal. Az eredeti
-szabályú 4 hálózatos kiosztás a fejlesztési futásban is pontosabb volt a hard sharingnél (+1,39; 95% CI: 0,97–1,80),
-a különálló modellekkel szemben azonban nem mutatott szignifikáns előnyt (+0,43; 95% CI: −0,21–1,07). Ez vezetett a
-konszenzusos változathoz.
-
-<p align="center"><img src="results/figures/pareto.png" width="640"></p>
-
-*A fejlesztési futás modelljei az átlagos teszt-ACC és a tárolt paraméterszám szerint; a fekete pontok a
-Pareto-frontot jelölik. A `budget4` itt még az eredeti kiosztás.*
-
-## Notebookok
-
-A beállítások a `config.yaml`-ban vannak, a kontrollkísérlet terve a `kontroll_10.yaml`-ban, az eredmények pedig a
-`results/` mappába kerülnek. A notebookok a `notebooks/` mappában vannak, számsorrendben követik egymást, és
-mindegyik a közös függvényekkel kezdődik.
-
-- [`00_kozos_fuggvenyek.ipynb`](notebooks/00_kozos_fuggvenyek.ipynb): az adatbetöltés, a modellek, a tanítás, a kiértékelés és
-  az összesítés közös kódja.
-- [`01_kulonallo_modellek_es_hard_sharing.ipynb`](notebooks/01_kulonallo_modellek_es_hard_sharing.ipynb): a 12 különálló
-  modell, a hard sharing és a taskonkénti fejek összevetése 10 seeden.
-- [`02_adapterek_es_reszleges_megosztas.ipynb`](notebooks/02_adapterek_es_reszleges_megosztas.ipynb): taskonkénti adapterek
-  és a felső szakaszok taskonkénti másolása, réteg-szintű ablationnel.
-- [`03_mixture_of_experts.ipynb`](notebooks/03_mixture_of_experts.ipynb): mixture-of-experts blokkok task-ID és input alapú
-  gate-tel, az expert-használat és a gate collapse vizsgálatával.
-- [`04_taskcsoportositas.ipynb`](notebooks/04_taskcsoportositas.ipynb): taskcsoportosítás gradiens-egyezés és
-  validáció alapján, 4 hálós keretben, kontrollokkal, a TAG-gal, a páronkénti transzferrel és dinamikus elágazással.
-- [`05_tobbfeladatos_optimalizalok.ipynb`](notebooks/05_tobbfeladatos_optimalizalok.ipynb): öt ismert
-  többfeladatos optimalizáló (egyenlő súlyok, uncertainty weighting, PCGrad, CAGrad, FAMO) egyetlen közös hálón.
-- [`06_64px_imagenet_elotanitas.ipynb`](notebooks/06_64px_imagenet_elotanitas.ipynb): a fő modellek 64 pixeles
-  képeken, ImageNet-en előtanított ResNet-18-cal.
-- [`07_hatekonysag.ipynb`](notebooks/07_hatekonysag.ipynb): paraméterszám, aktív paraméterek, FLOPs, latency,
-  memória és a hatékonysági Pareto-front.
-- [`08_transzfer_hasonlosag_es_routing.ipynb`](notebooks/08_transzfer_hasonlosag_es_routing.ipynb): taskonkénti
-  transzfer, a taskok hasonlósága, a tanult szerkezet és a hasonlóság kapcsolata, valamint az ismert eljárásokkal való
-  összevetés.
-- [`09_megerosito_futas.ipynb`](notebooks/09_megerosito_futas.ipynb): a javított kiosztás ellenőrzése új seedeken,
-  előre rögzített állításokkal.
-- [`10_kontrollkiserlet.ipynb`](notebooks/10_kontrollkiserlet.ipynb): a kiosztás két döntésének vizsgálata azonos,
-  4 hálós keretben, véletlen kontrollokkal, új seedeken, előre rögzített állításokkal.
-- [`futtatas_kaggle.ipynb`](notebooks/futtatas_kaggle.ipynb): az összes notebook egy menetben Kaggle-ön, 2 T4
-  GPU-n, a 12 órás korlát miatt több munkamenetre bontva.
-- [`futtatas_kaggle_10.ipynb`](notebooks/futtatas_kaggle_10.ipynb): a kontrollkísérlet Kaggle-ön, 2 T4 GPU-n, a
-  rögzített terv lenyomatával.
+| Füzet | Szerep |
+|---|---|
+| [00](notebooks/00_kozos_fuggvenyek.ipynb) | Adatbetöltés, modellek, tanítás, kiértékelés és összesítés a [közös beállításokkal](config.yaml) |
+| [01](notebooks/01_kulonallo_modellek_es_hard_sharing.ipynb) · [02](notebooks/02_adapterek_es_reszleges_megosztas.ipynb) · [03](notebooks/03_mixture_of_experts.ipynb) | Alapmodellek, adapterek, részleges megosztás és szakértői hálózatok |
+| [04](notebooks/04_taskcsoportositas.ipynb) · [05](notebooks/05_tobbfeladatos_optimalizalok.ipynb) | Feladatcsoportosítás, köztük a [páronkénti transzfer](https://arxiv.org/abs/1905.07553), valamint többfeladatos optimalizálás |
+| [06](notebooks/06_64px_imagenet_elotanitas.ipynb) · [07](notebooks/07_hatekonysag.ipynb) · [08](notebooks/08_transzfer_hasonlosag_es_routing.ipynb) | Előtanítás, erőforrásigény, transzfer és feladathasonlóság |
+| [09](notebooks/09_megerosito_futas.ipynb) · [10](notebooks/10_kontrollkiserlet.ipynb) | Az eredeti vizsgálatok, a fent részletezett értelmezési korlátokkal |
+| [11](notebooks/11_publikacios_ellenorzes.ipynb) · [12](notebooks/12_kulso_vizsgalat.ipynb) | Számszaki ellenőrzés és a külső vizsgálat módszertana |
+| [Eredeti indító](notebooks/futtatas_kaggle.ipynb) · [10-es eredeti indító](notebooks/futtatas_kaggle_10.ipynb) | A korábbi futásokhoz tartozó változatlan kód |
