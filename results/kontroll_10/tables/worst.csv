@@ -1,0 +1,5 @@
+arm,min_task,min_acc,worst_vs_D,worst_delta_pp
+A,tissuemnist,0.41173223350253807,breastmnist,-1.2820512820512886
+B,tissuemnist,0.41824309080654254,pathmnist,-4.07544103992572
+C,tissuemnist,0.4225081077270164,bloodmnist,-0.9446555588034644
+D,tissuemnist,0.41875634517766497,referencia,0.0
