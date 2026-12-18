@@ -1,0 +1,93 @@
+study: kiosztas-12-v1
+parent: 869258028ba411c43365b28fee7ef052508a1b28
+frozen_inputs:
+  config.yaml: 0c005012f7932aa7afaff6e643e9a4a26a9069381e30dc8bc3428f01c0791d6a
+  00_kozos_fuggvenyek.ipynb: e9316dfada23063703a66aef18af9c0aa35023c3300ef221f23852d5bc9ec66b
+question: A konszenzusos szabály pontosabb-e öt új feladaton, mint az azonos számú törzset használó kiosztások egyenletes átlaga?
+scope: A következtetés a rögzített feladatokra, fejlesztési mintára és tesztképekre feltételes. Magonként új tanítómintát és inicializálást használunk.
+external:
+  record: '7884735'
+  doi: 10.5281/zenodo.7884735
+  sampling: A MedIMeta saját felosztásai, öt adatkészletből egy-egy célváltozóval. A label mezők eredeti fájlazonosítók.
+  tasks:
+    aml:        {label: morphological class, classes: 15, md5: 8fcaa86086c12bf324c3acc26d3e1ec8}
+    fundus:     {label: disease presence, classes: 2, md5: e3ef6be180ec9583889d7ad8823e6eee}
+    glaucoma:   {label: glaucoma suspect, classes: 2, md5: a322c4762de97b510f07b94297038219}
+    mammo_mass: {label: pathology, classes: 2, md5: b69263af33bc46e9363b4370f7f1b88d}
+    skinl_derm: {label: diagnosis grouped, classes: 5, md5: 5e7cdc68c444cc93d2f315131ca18df7}
+  manual: [fundus, glaucoma]
+  transform: RGB, bilineáris átméretezés 64 × 64 képpontra, ImageNet szerinti normalizálás.
+  budget: 3
+  partitions: 25
+  discovery: [100, 101, 102, 103, 104, 105, 106, 107, 108, 109]
+  evaluation: [120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139]
+internal:
+  scope: Érzékenységvizsgálat a már használt MedMNIST-teszthalmazokon. Minden eltérés leíró jellegű.
+  manual: [organamnist, organcmnist, organsmnist]
+  budget: 4
+  discovery: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69]
+  evaluation: [80, 81, 82, 83, 84, 85, 86, 87, 88, 89]
+settings:
+  medimeta: {source: external, size: 64, train: 200, model: resnet18, pretrained: true}
+  r64:      {source: internal, size: 64, train: 200, model: resnet18, pretrained: true}
+  mobile:   {source: internal, size: 64, train: 200, model: mobilenet_v3_small, pretrained: true}
+  n50:      {source: internal, size: 28, train: 50, model: resnet18, pretrained: false}
+  n100:     {source: internal, size: 28, train: 100, model: resnet18, pretrained: false}
+  n200:     {source: internal, size: 28, train: 200, model: resnet18, pretrained: false}
+  n500:     {source: internal, size: 28, train: 500, model: resnet18, pretrained: false}
+training:
+  recipe: >
+    A config.yaml train és probe szabályai. Adam, 100 tanítási kör, az utolsó állapot,
+    feladatonként csak tanítóképekkel kalibrált kötegnormalizálás. Minden kiosztást újratanítunk.
+    Az előtanított törzs kezdőértéke állandó, a kimeneti rétegek magfüggők.
+  sample: >
+    A NumPy default_rng([mag, feladatsorszám, 8713]) visszatevés nélküli permutációjának első N eleme,
+    rendezve. A kisebb minták a nagyobbak részhalmazai. Karonként azonos képindexek és kötegsorrend.
+  selection: >
+    A fejlesztési különálló és közös modellek validációs pontosságának átlagos eltérése,
+    a közös modell tanítókötegein mért affinitások átlaga. A teszt nem befolyásolja a választást.
+  allocation: >
+    A szimmetrizált átlagos gradienskoszinuszok felső háromszögén a mediántól számított,
+    normális eloszlásra skálázott MAD szerinti z > 3 jelöl élet. Nulla MAD esetén nincs él.
+    A legalább kételemű komponensek sorrendjét a legnagyobb belső koszinusz csökkenően,
+    majd a feladatindexek növekvően adják. Komponenst csak akkor tartunk meg, ha minden további
+    törzsre marad feladat. Egy törzs a maradéké, a többit a validáción legtöbbet vesztők kapják.
+    Holtversenynél a fájlbeli feladatsorrend dönt. Komponens nélkül csak a validáció dönt.
+  controls: >
+    A tisztán validációs szabály K−1 feladatot választ le. A kézi szabály a megadott csoportot
+    együtt tartja, a további helyekről a validáció dönt. A koszinusz, a virtuális SGD-lépés utáni
+    relatív veszteségcsökkenés (TAG-változat) és az elsőrendű affinitás külön-külön maximalizálja
+    a feladatonként átlagolt bejövő csoporthatások összegét. Egyedül álló feladat pontszáma nulla.
+    Az elsőrendű érték a tanulási ráta és a skalárszorzat szorzata osztva a célveszteséggel.
+    A nevező mindkét veszteségalapú módszernél legalább 1e-12. Egyenlőségnél a kanonikus
+    csoportvektorok lexikografikusan első eleme nyer.
+  surrogate: >
+    Csak MedIMeta esetén öt körmérkőzéses kiosztás lefedi mind a tíz párt minden fejlesztési magon.
+    Feladatonként az önálló állapothoz mért validációs ACC-eltérést becsüljük a társak jelenlétéből,
+    tengelymetszet nélküli L2-regularizált lineáris regresszióval (büntetés 1). A tíz mag minden mérése, a teljes
+    megosztás is szerepel. A becsült javulás összege szerint választunk a 25 kiosztásból.
+  design: >
+    MedIMeta esetén mind a 25 címkézetlen, három nem üres csoportot tartalmazó kiosztást megmérjük.
+    MedMNIST esetén a megnevezett szabályok mellett magonként azonos csoportméretű véletlen
+    permutáció és az eredeti A kiosztás szerepel. Mindkét esetben mérjük a teljes megosztást és a
+    különálló hálózatokat. Azonos kiosztást egy magon belül egyszer tanítunk.
+decision:
+  metric: Az öt tesztpontosság azonos súlyú átlaga, eltérés százalékpontban.
+  primary: A konszenzus mínusz mind a 25 kiosztás átlaga, a kiválasztottat is beleértve. Húsz páros különbség.
+  secondary: [validation, manual, tag, surrogate]
+  test: Egyoldali páros t-próba nulla különbségre. Kétoldali, egyedi 95%-os t-intervallumok.
+  alpha: 0.025
+  multiplicity: >
+    A négy másodlagos próbát csak az elsődleges p < 0,025 után értékeljük, Holm-korrekcióval.
+    Az azonos kiosztásra vezető szabályok döntési számításához p = 1, az önálló többlet nem azonosítható.
+    Nulla szórású, nem nulla eltérés esetén nincs formális döntés.
+  descriptive: >
+    Feladatonkénti pontosság, kiegyensúlyozott pontosság és becsülhető osztályokra átlagolt egy-a-többi-ellen AUC.
+    Legrosszabb változás, rang, egy feladat kihagyása újratanítás nélkül, azonos csoportméretű kontroll,
+    magonkénti különbségek, számítási költség és fejlesztési stabilitás. A MedMNIST-en az Organ-hármas
+    egy egységként és elhagyva is szerepel. A 64 képpontos beállítás a felbontást és az előtanítást együtt változtatja.
+  stopping: Nincs időközi döntés, pótló mag, feladatcsere vagy mintanövelés. Hiányos, váratlan vagy hibás eredménysorból nem vonunk le következtetést.
+execution:
+  stop_new_hours: 10.5
+  stop_worker_hours: 11.4
+  resume: Kizárólag kijelölt, azonos tervű mentés folytatható. A félbemaradt modell tanítása elölről indul.

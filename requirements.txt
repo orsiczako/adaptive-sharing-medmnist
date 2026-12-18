@@ -12,3 +12,6 @@ matplotlib
 pyyaml
 tabulate
 jupyter
+h5py
+Pillow
+requests
