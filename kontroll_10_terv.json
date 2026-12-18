@@ -1,0 +1,5426 @@
+{
+  "sources": {
+    "00_kozos_fuggvenyek.ipynb": "e9316dfada23063703a66aef18af9c0aa35023c3300ef221f23852d5bc9ec66b",
+    "config.yaml": "0c005012f7932aa7afaff6e643e9a4a26a9069381e30dc8bc3428f01c0791d6a",
+    "10_kontrollkiserlet.ipynb": "58839da56a4be24704609abefe0ffd511cfe5eac7197a6c1e9b8b30d6817f3b3",
+    "kontroll_10.yaml": "ae6b3b152b4993ae8d7f4adeec9d21a419fd86df71c71669d175f506edb54619",
+    "futtatas_kaggle_10.ipynb": "368c6a95d147b404abababbfd5da7358b4f70d4f6cf7265ac386e7869d83d3a2"
+  },
+  "config": {
+    "data": {
+      "tasks": [
+        "pathmnist",
+        "chestmnist",
+        "dermamnist",
+        "octmnist",
+        "pneumoniamnist",
+        "retinamnist",
+        "breastmnist",
+        "bloodmnist",
+        "tissuemnist",
+        "organamnist",
+        "organcmnist",
+        "organsmnist"
+      ],
+      "size": 28,
+      "n_train": 200,
+      "root": "data"
+    },
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "train": {
+      "optimizer": "Adam",
+      "lr": 0.001,
+      "epochs": 100,
+      "milestones": [
+        50,
+        75
+      ],
+      "batch_size": 128,
+      "joint_batch": 11,
+      "augmentation": "none"
+    },
+    "probe": {
+      "every": 5,
+      "batch_size": 64
+    },
+    "grouping": {
+      "threshold": 3.0,
+      "networks": 4,
+      "branch_at": 10,
+      "pair_seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "related": [
+        "organamnist",
+        "organcmnist",
+        "organsmnist"
+      ]
+    },
+    "modality": {
+      "pathmnist": "microscopy",
+      "chestmnist": "xray",
+      "dermamnist": "dermatoscopy",
+      "octmnist": "oct",
+      "pneumoniamnist": "xray",
+      "retinamnist": "fundus",
+      "breastmnist": "ultrasound",
+      "bloodmnist": "microscopy",
+      "tissuemnist": "microscopy",
+      "organamnist": "ct",
+      "organcmnist": "ct",
+      "organsmnist": "ct"
+    },
+    "large": {
+      "size": 64,
+      "pretrained": true
+    },
+    "models": {
+      "separate": {
+        "groups": "separate"
+      },
+      "hard": {
+        "probe": true
+      },
+      "heads": {
+        "head": "mlp"
+      },
+      "adapters": {
+        "adapters": [
+          "layer3",
+          "layer4"
+        ]
+      },
+      "private-top1": {
+        "private": [
+          "layer4"
+        ]
+      },
+      "private-top2": {
+        "private": [
+          "layer3",
+          "layer4"
+        ]
+      },
+      "private-top3": {
+        "private": [
+          "layer2",
+          "layer3",
+          "layer4"
+        ]
+      },
+      "moe-task": {
+        "experts": [
+          "layer3",
+          "layer4"
+        ],
+        "gate": "task"
+      },
+      "moe-task-top1": {
+        "experts": [
+          "layer3",
+          "layer4"
+        ],
+        "gate": "task",
+        "top_k": 1
+      },
+      "moe-input": {
+        "experts": [
+          "layer3",
+          "layer4"
+        ],
+        "gate": "input"
+      },
+      "moe-input-lb": {
+        "experts": [
+          "layer3",
+          "layer4"
+        ],
+        "gate": "input",
+        "balance": 0.01
+      },
+      "moe-uniform": {
+        "experts": [
+          "layer3",
+          "layer4"
+        ],
+        "gate": "uniform"
+      },
+      "grouped-agree": {
+        "groups": "agreement"
+      },
+      "grouped-random": {
+        "groups": "random",
+        "like": "grouped-agree",
+        "draw": 0
+      },
+      "grouped-modality": {
+        "groups": "modality"
+      },
+      "budget4": {
+        "groups": "validation"
+      },
+      "budget4-low": {
+        "groups": "low-agreement"
+      },
+      "budget4-random": {
+        "groups": "random",
+        "like": "budget4",
+        "draw": 1
+      },
+      "dynamic-early": {
+        "probe": true,
+        "branch": true
+      },
+      "tag4": {
+        "groups": "tag"
+      },
+      "pair4": {
+        "groups": "pairwise"
+      },
+      "joint-ew": {
+        "joint": "ew"
+      },
+      "joint-uw": {
+        "joint": "uw"
+      },
+      "joint-pcgrad": {
+        "joint": "pcgrad"
+      },
+      "joint-cagrad": {
+        "joint": "cagrad"
+      },
+      "joint-famo": {
+        "joint": "famo"
+      }
+    },
+    "confirmation": {
+      "run": [
+        "separate",
+        "hard",
+        "budget4-consensus",
+        "tag4"
+      ],
+      "models": {
+        "budget4-consensus": {
+          "groups": "consensus"
+        }
+      },
+      "alpha": 0.025,
+      "claims": [
+        {
+          "id": "C1",
+          "family": "elsődleges",
+          "a": "budget4-consensus",
+          "b": "separate",
+          "metric": "acc",
+          "margin": 0.0
+        },
+        {
+          "id": "C2",
+          "family": "másodlagos",
+          "a": "budget4-consensus",
+          "b": "hard",
+          "metric": "acc",
+          "margin": 0.0
+        },
+        {
+          "id": "C3",
+          "family": "másodlagos",
+          "a": "budget4-consensus",
+          "b": "separate",
+          "metric": "auc",
+          "margin": 0.5
+        },
+        {
+          "id": "C4",
+          "family": "másodlagos",
+          "a": "budget4-consensus",
+          "b": "tag4",
+          "metric": "acc",
+          "margin": 1.0
+        }
+      ]
+    },
+    "confirmation_seeds": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ]
+  },
+  "plan": {
+    "name": "medmnist_kontroll_10",
+    "base_commit": "69be188",
+    "purpose": "Az önálló feladatok és a hármas kiválasztásának vizsgálata azonos paraméterkeretben.",
+    "scope": "Új tanítási minták és kezdősúlyok, korábban látott hivatalos tesztminta. A C1–C4 változatlan.",
+    "source_config_sha256": "0c005012f7932aa7afaff6e643e9a4a26a9069381e30dc8bc3428f01c0791d6a",
+    "task_order": [
+      "pathmnist",
+      "chestmnist",
+      "dermamnist",
+      "octmnist",
+      "pneumoniamnist",
+      "retinamnist",
+      "breastmnist",
+      "bloodmnist",
+      "tissuemnist",
+      "organamnist",
+      "organcmnist",
+      "organsmnist"
+    ],
+    "primary_tasks": [
+      "pathmnist",
+      "chestmnist",
+      "dermamnist",
+      "octmnist",
+      "pneumoniamnist",
+      "retinamnist",
+      "breastmnist",
+      "bloodmnist",
+      "tissuemnist"
+    ],
+    "development_seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "evaluation_seeds": [
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39
+    ],
+    "training": {
+      "notebook_reference": "00_kozos_fuggvenyek.ipynb, 4., 6., 8., 10. és 14. cella",
+      "data": {
+        "size": 28,
+        "n_train_per_task": 200,
+        "splits": "official",
+        "draw": "uniform_without_replacement"
+      },
+      "backbone": "resnet18_28px",
+      "pretrained": false,
+      "heads": "task_specific_linear",
+      "optimizer": "Adam",
+      "lr": 0.001,
+      "epochs": 100,
+      "milestones": [
+        50,
+        75
+      ],
+      "gamma": 0.1,
+      "batch_size": 128,
+      "augmentation": "none",
+      "evaluation_epoch": 100,
+      "task_bn_calibration": "train_only",
+      "metric_functions": [
+        "medmnist.evaluator.getACC",
+        "medmnist.evaluator.getAUC"
+      ],
+      "paired": "Egy adott seeden ugyanazok a train indexek és minibatch-sorrend minden karban. Minden modell előtt torch.manual_seed(seed). A négytörzsű karok példányosítási sorrendje azonos.",
+      "grouping": "Az alábbi explicit groups tömbökkel építsd a MultiTaskNet modellt. A karok egyikében se számold újra a csoportokat a kiértékelési seedekből.",
+      "checkpoints": "A validáció nem választ modellt. Az utolsó epochot és feladatonként a csak tanítóadatból becsült BN-állapotot használd."
+    },
+    "arms": {
+      "A": {
+        "description": "Rögzített konszenzus. A 0–9 seedekből származó csoportok.",
+        "groups": [
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          0,
+          1,
+          1,
+          1
+        ]
+      },
+      "B": {
+        "description": "Marad a három Organ együtt. A többi kilencből két különálló feladatot választunk. A párosítást A kizárásával egyenletesen sorsoljuk.",
+        "alternatives": 35,
+        "draws_per_seed": 3
+      },
+      "C": {
+        "description": "Marad a Path és a Blood külön. A többi tízből hármast választunk. A hármast A kizárásával egyenletesen sorsoljuk.",
+        "alternatives": 119,
+        "draws_per_seed": 3
+      },
+      "D": {
+        "description": "Tizenkét különálló törzs a repó separate modelljének megfelelően.",
+        "groups": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      }
+    },
+    "controls": {
+      "labels": "A–C karban 0 a hétfeladatos törzs, 1 a hármas, 2 és 3 az önálló törzsek a task_order szerinti sorrendben.",
+      "method": "A lehetséges indexkombinációk lexikografikus sorrendben, az A-val azonos kombináció elhagyása után. NumPy default_rng([seed, 104729, arm_id]).choice(n, 3, replace=False). B arm_id=2, C arm_id=3. A lent tárolt vektorok az irányadók.",
+      "draws_are_independent_seeds": false,
+      "analysis": "Előbb az adott seeden és metrikán belül átlagold az adott kar három sorsolását. A páros próba mintanagysága 20."
+    },
+    "decision": {
+      "metric_unit": "percentage_points",
+      "delta": "100-szor az első kar és a második kar azonos seeden vett feladatátlagának különbsége. Minden érintett feladat egyenlő súlyú.",
+      "test": "scipy.stats.ttest_1samp",
+      "popmean": 0,
+      "alternative": "greater",
+      "confidence_interval": "Kétoldali, egyedi 95%-os t-intervallum a húsz páros különbség átlagára.",
+      "alpha": 0.025,
+      "primary": {
+        "id": "H1",
+        "a": "A",
+        "b": "B",
+        "metric": "acc",
+        "tasks": "primary_tasks"
+      },
+      "secondary": {
+        "gate": "H2 és H3 csak akkor minősül megerősítőnek, ha H1 p < 0,025. Különben leíró eredmények.",
+        "multiplicity": "Holm-korrekció a két másodlagos egyoldali p-értékre. Elfogadási szabály p_Holm < 0,025.",
+        "claims": [
+          {
+            "id": "H2",
+            "a": "A",
+            "b": "C",
+            "metric": "acc",
+            "tasks": "task_order"
+          },
+          {
+            "id": "H3",
+            "a": "A",
+            "b": "D",
+            "metric": "acc",
+            "tasks": "task_order"
+          }
+        ]
+      },
+      "descriptive": "Minden karra ACC és AUC feladatonként, makroátlag, szórás, minimum, legnagyobb visszaesés D-hez mérve. Közöld az Organ-átlagot, a többi 9 átlagát és az Organ-hármast egy egységnek számoló átlagot is."
+    },
+    "planning": {
+      "source": "results/runs/{separate,hard}_seed0..9.json, kizárólag metrics[split=val].acc. Az A4 táblában három tizedesre kerekített értékek.",
+      "unit": "ACC százalékpont",
+      "observed_validation_loss": {
+        "pathmnist": 5.212,
+        "chestmnist": -0.326,
+        "dermamnist": -0.08,
+        "octmnist": 0.309,
+        "pneumoniamnist": 0.84,
+        "retinamnist": -2.667,
+        "breastmnist": -2.436,
+        "bloodmnist": 3.534,
+        "tissuemnist": -1.326
+      },
+      "assumption": "L = 100 × (külön ACC − hard ACC). Az önálló modell pontosan L-t hoz vissza. A többiekre nincs kölcsönhatás. Ez tervezési feltevés.",
+      "formula_H1": "(L_Path + L_Blood − átlag_B(L_i + L_j)) / 9",
+      "expected_H1_all_35_pairs_pp": 0.922,
+      "expected_H1_fixed_60_draws_pp": 0.878,
+      "interpretation": "A 60 rögzített B sorsolást egyenlően súlyozzuk. A 35 lehetséges pár egyenletes átlaga külön támpont. Egyik érték sem döntési küszöb vagy előzetes mérés a végső karokon.",
+      "H2_H3": "A hármas és a hétfeladatos törzs kölcsönhatása ebből a modellből nem becsülhető. Nincs számszerű előrejelzés.",
+      "sample_size": "20 új seed a számítási keret alapján, nincs adatalapú megállás vagy utólagos mintabővítés."
+    },
+    "execution": {
+      "output_folder": "kontroll_10",
+      "expected_runs_per_seed": 8,
+      "expected_runs_total": 160,
+      "expected_test_task_rows": 1920,
+      "gpu_shards": [
+        [
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29
+        ],
+        [
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ]
+      ],
+      "stop_new_hours": 10.5,
+      "kernel_limit_hours": 11.4,
+      "test_access": "A két YAML-t, a 00 és 10 notebookot, a futáslistát és az indítót a teszt megnyitása előtt változatlan formában időbélyeggel archiváld. A rögzített terv lenyomatát csak ezután add meg az indítóban. Az üres érték csak előkészítés.",
+      "stopping": "Megszakításkor ugyanaz a futás pótlandó. Nincs időközi döntés. Nem véges eredmény, hiány, többlet, ismétlődés vagy eltérő protokoll esetén nincs döntés.",
+      "checks": "Pontos seed–kar–sorsolás halmaz, feladatok és splitek, beállítások, közös seeden azonos tanítóindexek, A–C azonos paraméterszám. Csomagverziók mentése minden futásban.",
+      "archive": "Nyers validációs és tesztmetrikák JSON-ban, indexlenyomatok, tényleges beállítások, verziók, idő, terv, táblák és ábrák. A megszakítások és hibák Kaggle-naplóját is őrizd meg.",
+      "index_hash": "Feladatonként SHA-256 a növekvően rendezett, nullától indexelt tanítóindexek little-endian int64 bájtjain.",
+      "decision_on_failure": "Ha H1 nem teljesül, H2 és H3 becslése és intervalluma közlendő, megerősítő döntés nélkül. Minden eredményt és eltérést meg kell őrizni."
+    },
+    "assignments": [
+      {
+        "seed": 20,
+        "B": [
+          [
+            0,
+            2,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            3,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            1,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            3,
+            0,
+            0,
+            1,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            3,
+            1,
+            0,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "seed": 21,
+        "B": [
+          [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            3,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            1,
+            1,
+            1,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            3,
+            0,
+            0,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "seed": 22,
+        "B": [
+          [
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            3,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            2,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            3,
+            0,
+            0,
+            1,
+            0
+          ]
+        ]
+      },
+      {
+        "seed": 23,
+        "B": [
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            3,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            3,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            3,
+            1,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            3,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "seed": 24,
+        "B": [
+          [
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            2,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            3,
+            0,
+            1,
+            1,
+            0
+          ],
+          [
+            2,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            1,
+            0
+          ]
+        ]
+      },
+      {
+        "seed": 25,
+        "B": [
+          [
+            2,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            3,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            3,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            2,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "seed": 26,
+        "B": [
+          [
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            3,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            3,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            2,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            3,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            0,
+            1,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            3,
+            1,
+            0,
+            1,
+            0
+          ]
+        ]
+      },
+      {
+        "seed": 27,
+        "B": [
+          [
+            0,
+            2,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            3,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            3,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            3,
+            0,
+            1,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            3,
+            1,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "seed": 28,
+        "B": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            3,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            3,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            3,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            0,
+            1,
+            0
+          ]
+        ]
+      },
+      {
+        "seed": 29,
+        "B": [
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            3,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            3,
+            1,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            3,
+            1,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "seed": 30,
+        "B": [
+          [
+            0,
+            0,
+            2,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            3,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "seed": 31,
+        "B": [
+          [
+            0,
+            2,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            3,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            3,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            3,
+            0,
+            0,
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "seed": 32,
+        "B": [
+          [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            3,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            2,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            3,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            3,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "seed": 33,
+        "B": [
+          [
+            0,
+            0,
+            2,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            3,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            3,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            3,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            2,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            3,
+            0,
+            1,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "seed": 34,
+        "B": [
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            2,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            3,
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            3,
+            0,
+            0,
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "seed": 35,
+        "B": [
+          [
+            0,
+            2,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            3,
+            1,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            3,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "seed": 36,
+        "B": [
+          [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            3,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            3,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            3,
+            0,
+            1,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "seed": 37,
+        "B": [
+          [
+            2,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            3,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            2,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            3,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            2,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            3,
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            3,
+            0,
+            1,
+            1,
+            0
+          ]
+        ]
+      },
+      {
+        "seed": 38,
+        "B": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            3,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            1,
+            1,
+            0
+          ],
+          [
+            2,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            3,
+            0,
+            0,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "seed": 39,
+        "B": [
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            2,
+            3,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            3,
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "C": [
+          [
+            2,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            3,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            3,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            1,
+            1,
+            0,
+            0,
+            1,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "data": {
+      "tasks": [
+        "pathmnist",
+        "chestmnist",
+        "dermamnist",
+        "octmnist",
+        "pneumoniamnist",
+        "retinamnist",
+        "breastmnist",
+        "bloodmnist",
+        "tissuemnist",
+        "organamnist",
+        "organcmnist",
+        "organsmnist"
+      ],
+      "size": 28,
+      "n_train": 200,
+      "root": "data"
+    },
+    "train": {
+      "optimizer": "Adam",
+      "lr": 0.001,
+      "epochs": 100,
+      "milestones": [
+        50,
+        75
+      ],
+      "batch_size": 128,
+      "joint_batch": 11,
+      "augmentation": "none"
+    },
+    "size": 28,
+    "pretrained": false,
+    "backbone": "resnet18",
+    "head": "linear",
+    "gamma": 0.1,
+    "bn": "task_train",
+    "amp": "float16",
+    "epoch": 100
+  },
+  "jobs": {
+    "A1_seed20.json": {
+      "seed": 20,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed20.json": {
+      "seed": 20,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        0,
+        2,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed20.json": {
+      "seed": 20,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed20.json": {
+      "seed": 20,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed20.json": {
+      "seed": 20,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "C2_seed20.json": {
+      "seed": 20,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        3,
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "C3_seed20.json": {
+      "seed": 20,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        3,
+        1,
+        0,
+        0,
+        1
+      ]
+    },
+    "D1_seed20.json": {
+      "seed": 20,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed21.json": {
+      "seed": 21,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed21.json": {
+      "seed": 21,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed21.json": {
+      "seed": 21,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed21.json": {
+      "seed": 21,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        2,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed21.json": {
+      "seed": 21,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        3,
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    "C2_seed21.json": {
+      "seed": 21,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "C3_seed21.json": {
+      "seed": 21,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "D1_seed21.json": {
+      "seed": 21,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed22.json": {
+      "seed": 22,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed22.json": {
+      "seed": 22,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed22.json": {
+      "seed": 22,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        2,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed22.json": {
+      "seed": 22,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed22.json": {
+      "seed": 22,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        3,
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    "C2_seed22.json": {
+      "seed": 22,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "C3_seed22.json": {
+      "seed": 22,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        3,
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    "D1_seed22.json": {
+      "seed": 22,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed23.json": {
+      "seed": 23,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed23.json": {
+      "seed": 23,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed23.json": {
+      "seed": 23,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed23.json": {
+      "seed": 23,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        3,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed23.json": {
+      "seed": 23,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        3,
+        1,
+        0,
+        0,
+        1
+      ]
+    },
+    "C2_seed23.json": {
+      "seed": 23,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        0,
+        0,
+        1
+      ]
+    },
+    "C3_seed23.json": {
+      "seed": 23,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        3,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "D1_seed23.json": {
+      "seed": 23,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed24.json": {
+      "seed": 24,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed24.json": {
+      "seed": 24,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed24.json": {
+      "seed": 24,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        0,
+        0,
+        2,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed24.json": {
+      "seed": 24,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        2,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed24.json": {
+      "seed": 24,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        0,
+        0
+      ]
+    },
+    "C2_seed24.json": {
+      "seed": 24,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        0
+      ]
+    },
+    "C3_seed24.json": {
+      "seed": 24,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    "D1_seed24.json": {
+      "seed": 24,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed25.json": {
+      "seed": 25,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed25.json": {
+      "seed": 25,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed25.json": {
+      "seed": 25,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        3,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed25.json": {
+      "seed": 25,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        2,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed25.json": {
+      "seed": 25,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        3,
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    "C2_seed25.json": {
+      "seed": 25,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        0,
+        0
+      ]
+    },
+    "C3_seed25.json": {
+      "seed": 25,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "D1_seed25.json": {
+      "seed": 25,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed26.json": {
+      "seed": 26,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed26.json": {
+      "seed": 26,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        3,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed26.json": {
+      "seed": 26,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed26.json": {
+      "seed": 26,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        0,
+        0,
+        2,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed26.json": {
+      "seed": 26,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        3,
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "C2_seed26.json": {
+      "seed": 26,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        0,
+        1,
+        1
+      ]
+    },
+    "C3_seed26.json": {
+      "seed": 26,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        3,
+        1,
+        0,
+        1,
+        0
+      ]
+    },
+    "D1_seed26.json": {
+      "seed": 26,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed27.json": {
+      "seed": 27,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed27.json": {
+      "seed": 27,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        0,
+        2,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed27.json": {
+      "seed": 27,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed27.json": {
+      "seed": 27,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed27.json": {
+      "seed": 27,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "C2_seed27.json": {
+      "seed": 27,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        3,
+        0,
+        1,
+        0,
+        1
+      ]
+    },
+    "C3_seed27.json": {
+      "seed": 27,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        3,
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "D1_seed27.json": {
+      "seed": 27,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed28.json": {
+      "seed": 28,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed28.json": {
+      "seed": 28,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed28.json": {
+      "seed": 28,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        3,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed28.json": {
+      "seed": 28,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed28.json": {
+      "seed": 28,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        0,
+        0
+      ]
+    },
+    "C2_seed28.json": {
+      "seed": 28,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "C3_seed28.json": {
+      "seed": 28,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        0,
+        1,
+        0
+      ]
+    },
+    "D1_seed28.json": {
+      "seed": 28,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed29.json": {
+      "seed": 29,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed29.json": {
+      "seed": 29,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed29.json": {
+      "seed": 29,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed29.json": {
+      "seed": 29,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        2,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed29.json": {
+      "seed": 29,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        0,
+        0
+      ]
+    },
+    "C2_seed29.json": {
+      "seed": 29,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        3,
+        1,
+        0,
+        0,
+        1
+      ]
+    },
+    "C3_seed29.json": {
+      "seed": 29,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        3,
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "D1_seed29.json": {
+      "seed": 29,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed30.json": {
+      "seed": 30,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed30.json": {
+      "seed": 30,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        0,
+        0,
+        2,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed30.json": {
+      "seed": 30,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed30.json": {
+      "seed": 30,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed30.json": {
+      "seed": 30,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        0,
+        0,
+        1
+      ]
+    },
+    "C2_seed30.json": {
+      "seed": 30,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    "C3_seed30.json": {
+      "seed": 30,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "D1_seed30.json": {
+      "seed": 30,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed31.json": {
+      "seed": 31,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed31.json": {
+      "seed": 31,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        0,
+        2,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed31.json": {
+      "seed": 31,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed31.json": {
+      "seed": 31,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        0,
+        2,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed31.json": {
+      "seed": 31,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "C2_seed31.json": {
+      "seed": 31,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "C3_seed31.json": {
+      "seed": 31,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        3,
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "D1_seed31.json": {
+      "seed": 31,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed32.json": {
+      "seed": 32,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed32.json": {
+      "seed": 32,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed32.json": {
+      "seed": 32,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed32.json": {
+      "seed": 32,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        3,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed32.json": {
+      "seed": 32,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    "C2_seed32.json": {
+      "seed": 32,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        3,
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    "C3_seed32.json": {
+      "seed": 32,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        3,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "D1_seed32.json": {
+      "seed": 32,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed33.json": {
+      "seed": 33,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed33.json": {
+      "seed": 33,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        0,
+        0,
+        2,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed33.json": {
+      "seed": 33,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        2,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed33.json": {
+      "seed": 33,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        0,
+        0,
+        0,
+        2,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed33.json": {
+      "seed": 33,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        3,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "C2_seed33.json": {
+      "seed": 33,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        3,
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    "C3_seed33.json": {
+      "seed": 33,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    "D1_seed33.json": {
+      "seed": 33,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed34.json": {
+      "seed": 34,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed34.json": {
+      "seed": 34,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed34.json": {
+      "seed": 34,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        0,
+        0,
+        2,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed34.json": {
+      "seed": 34,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        2,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed34.json": {
+      "seed": 34,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        0,
+        0
+      ]
+    },
+    "C2_seed34.json": {
+      "seed": 34,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        3,
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    "C3_seed34.json": {
+      "seed": 34,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        3,
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "D1_seed34.json": {
+      "seed": 34,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed35.json": {
+      "seed": 35,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed35.json": {
+      "seed": 35,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        0,
+        2,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed35.json": {
+      "seed": 35,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed35.json": {
+      "seed": 35,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        0,
+        2,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed35.json": {
+      "seed": 35,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        3,
+        1,
+        0,
+        0,
+        1
+      ]
+    },
+    "C2_seed35.json": {
+      "seed": 35,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "C3_seed35.json": {
+      "seed": 35,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        3,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "D1_seed35.json": {
+      "seed": 35,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed36.json": {
+      "seed": 36,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed36.json": {
+      "seed": 36,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed36.json": {
+      "seed": 36,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed36.json": {
+      "seed": 36,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed36.json": {
+      "seed": 36,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "C2_seed36.json": {
+      "seed": 36,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        3,
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "C3_seed36.json": {
+      "seed": 36,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        0,
+        1
+      ]
+    },
+    "D1_seed36.json": {
+      "seed": 36,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed37.json": {
+      "seed": 37,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed37.json": {
+      "seed": 37,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed37.json": {
+      "seed": 37,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed37.json": {
+      "seed": 37,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        0,
+        0,
+        2,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed37.json": {
+      "seed": 37,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        3,
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    "C2_seed37.json": {
+      "seed": 37,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        3,
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    "C3_seed37.json": {
+      "seed": 37,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        3,
+        0,
+        1,
+        1,
+        0
+      ]
+    },
+    "D1_seed37.json": {
+      "seed": 37,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed38.json": {
+      "seed": 38,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed38.json": {
+      "seed": 38,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed38.json": {
+      "seed": 38,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed38.json": {
+      "seed": 38,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed38.json": {
+      "seed": 38,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "C2_seed38.json": {
+      "seed": 38,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        0
+      ]
+    },
+    "C3_seed38.json": {
+      "seed": 38,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "D1_seed38.json": {
+      "seed": 38,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "A1_seed39.json": {
+      "seed": 39,
+      "arm": "A",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B1_seed39.json": {
+      "seed": 39,
+      "arm": "B",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "B2_seed39.json": {
+      "seed": 39,
+      "arm": "B",
+      "draw": 2,
+      "groups": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        3,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "B3_seed39.json": {
+      "seed": 39,
+      "arm": "B",
+      "draw": 3,
+      "groups": [
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "C1_seed39.json": {
+      "seed": 39,
+      "arm": "C",
+      "draw": 1,
+      "groups": [
+        2,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "C2_seed39.json": {
+      "seed": 39,
+      "arm": "C",
+      "draw": 2,
+      "groups": [
+        2,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "C3_seed39.json": {
+      "seed": 39,
+      "arm": "C",
+      "draw": 3,
+      "groups": [
+        2,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "D1_seed39.json": {
+      "seed": 39,
+      "arm": "D",
+      "draw": 1,
+      "groups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    }
+  },
+  "sha256": "fac36bf8d5c09ac2de80e391b0a931af56db4ba4023ee4e58fb501dfd78dc031"
+}
