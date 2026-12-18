@@ -135,6 +135,10 @@ fac36bf8d5c09ac2de80e391b0a931af56db4ba4023ee4e58fb501dfd78dc031
 1. Importáld a [12-es indítót](notebooks/futtatas_kaggle_12.ipynb). Engedélyezd az internetet, és válassz lehetőleg két T4 gyorsítót. Egy gyorsítóval is használható.
 2. Az első cellában válaszd ki a beállítást. Az alapértelmezés a külső vizsgálat. A forrásfájlok a [rögzített változatból](https://github.com/orsiczako/adaptive-sharing-medmnist/tree/76a65a78349c4a549fcb9f67cf99ffd80bba5ac5) töltődnek le. Az indító a csatolt, egyező lenyomatú helyi példányokat is felismeri.
 3. Őrizd meg a Kaggle-verziót, a futási naplót és a `vizsgalat_12_<beállítás>.zip` fájlt. Több munkamenet esetén a következőhöz csatold az előző mentést, hagyd változatlanul a beállítást, és válaszd a `folytatás` módot.
+
+**Ha a Zenodo 403-as hibát ad.** Töltsd le a [MedIMeta_letoltes.py](eszkozok/MedIMeta_letoltes.py) programot a saját gépedre. Windows alatt nyiss terminált a fájl mappájában, és futtasd a `py MedIMeta_letoltes.py` parancsot. A program ellenőrzi az öt archívumot, majd a tartalmuk megváltoztatása nélkül `.bin` kiterjesztéssel menti őket. A `MedIMeta_12` mappából töltsd fel az öt fájlt egy privát Kaggle-adatkészletbe, és csatold a füzethez. Ha a helyi letöltést is elutasítja a Zenodo, a [forrásoldalról](https://zenodo.org/records/7884735) kézzel letöltött `aml.zip`, `fundus.zip`, `glaucoma.zip`, `mammo_mass.zip` és `skinl_derm.zip` fájlokat tedd a program mellé, majd futtasd újra.
+
+A `MOD = "adatpróba"` beállítással GPU nélkül ellenőrizheted a csatolt archívumokat. A hiányzóknál a füzet csak a távoli fájl elejét kéri le. Ha korábban még egyetlen tanítás sem fejeződött be, új munkamenetben válaszd a `tanítás` módot. A korábbi üres ZIP-re nincs szükség.
 4. A teljes archívum az `elemzés` móddal újraszámolható. A hiányos sorozatból nem készül döntés. Az `ellenőrzés` mód a programokat és a tervet ellenőrzi tanítás nélkül.
 
 | Beállítás | Adatok | Hálózat | Feladatonkénti tanítóméret |
