@@ -1,0 +1,1030 @@
+{
+  "archivum_sha256": "77504387241a219e13acf2d7b12398ba505ed6964680a4e8d957c8081b7347ee",
+  "terv": {
+    "setting": "medimeta",
+    "plan": {
+      "study": "kiosztas-12-v1",
+      "parent": "869258028ba411c43365b28fee7ef052508a1b28",
+      "frozen_inputs": {
+        "config.yaml": "0c005012f7932aa7afaff6e643e9a4a26a9069381e30dc8bc3428f01c0791d6a",
+        "00_kozos_fuggvenyek.ipynb": "e9316dfada23063703a66aef18af9c0aa35023c3300ef221f23852d5bc9ec66b"
+      },
+      "question": "A konszenzusos szabály pontosabb-e öt új feladaton, mint az azonos számú törzset használó kiosztások egyenletes átlaga?",
+      "scope": "A következtetés a rögzített feladatokra, fejlesztési mintára és tesztképekre feltételes. Magonként új tanítómintát és inicializálást használunk.",
+      "external": {
+        "record": "7884735",
+        "doi": "10.5281/zenodo.7884735",
+        "sampling": "A MedIMeta saját felosztásai, öt adatkészletből egy-egy célváltozóval. A label mezők eredeti fájlazonosítók.",
+        "tasks": {
+          "aml": {
+            "label": "morphological class",
+            "classes": 15,
+            "md5": "8fcaa86086c12bf324c3acc26d3e1ec8"
+          },
+          "fundus": {
+            "label": "disease presence",
+            "classes": 2,
+            "md5": "e3ef6be180ec9583889d7ad8823e6eee"
+          },
+          "glaucoma": {
+            "label": "glaucoma suspect",
+            "classes": 2,
+            "md5": "a322c4762de97b510f07b94297038219"
+          },
+          "mammo_mass": {
+            "label": "pathology",
+            "classes": 2,
+            "md5": "b69263af33bc46e9363b4370f7f1b88d"
+          },
+          "skinl_derm": {
+            "label": "diagnosis grouped",
+            "classes": 5,
+            "md5": "5e7cdc68c444cc93d2f315131ca18df7"
+          }
+        },
+        "manual": [
+          "fundus",
+          "glaucoma"
+        ],
+        "transform": "RGB, bilineáris átméretezés 64 × 64 képpontra, ImageNet szerinti normalizálás.",
+        "budget": 3,
+        "partitions": 25,
+        "discovery": [
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109
+        ],
+        "evaluation": [
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139
+        ]
+      },
+      "internal": {
+        "scope": "Érzékenységvizsgálat a már használt MedMNIST-teszthalmazokon. Minden eltérés leíró jellegű.",
+        "manual": [
+          "organamnist",
+          "organcmnist",
+          "organsmnist"
+        ],
+        "budget": 4,
+        "discovery": [
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69
+        ],
+        "evaluation": [
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89
+        ]
+      },
+      "settings": {
+        "medimeta": {
+          "source": "external",
+          "size": 64,
+          "train": 200,
+          "model": "resnet18",
+          "pretrained": true
+        },
+        "r64": {
+          "source": "internal",
+          "size": 64,
+          "train": 200,
+          "model": "resnet18",
+          "pretrained": true
+        },
+        "mobile": {
+          "source": "internal",
+          "size": 64,
+          "train": 200,
+          "model": "mobilenet_v3_small",
+          "pretrained": true
+        },
+        "n50": {
+          "source": "internal",
+          "size": 28,
+          "train": 50,
+          "model": "resnet18",
+          "pretrained": false
+        },
+        "n100": {
+          "source": "internal",
+          "size": 28,
+          "train": 100,
+          "model": "resnet18",
+          "pretrained": false
+        },
+        "n200": {
+          "source": "internal",
+          "size": 28,
+          "train": 200,
+          "model": "resnet18",
+          "pretrained": false
+        },
+        "n500": {
+          "source": "internal",
+          "size": 28,
+          "train": 500,
+          "model": "resnet18",
+          "pretrained": false
+        }
+      },
+      "training": {
+        "recipe": "A config.yaml train és probe szabályai. Adam, 100 tanítási kör, az utolsó állapot, feladatonként csak tanítóképekkel kalibrált kötegnormalizálás. Minden kiosztást újratanítunk. Az előtanított törzs kezdőértéke állandó, a kimeneti rétegek magfüggők.\n",
+        "sample": "A NumPy default_rng([mag, feladatsorszám, 8713]) visszatevés nélküli permutációjának első N eleme, rendezve. A kisebb minták a nagyobbak részhalmazai. Karonként azonos képindexek és kötegsorrend.\n",
+        "selection": "A fejlesztési különálló és közös modellek validációs pontosságának átlagos eltérése, a közös modell tanítókötegein mért affinitások átlaga. A teszt nem befolyásolja a választást.\n",
+        "allocation": "A szimmetrizált átlagos gradienskoszinuszok felső háromszögén a mediántól számított, normális eloszlásra skálázott MAD szerinti z > 3 jelöl élet. Nulla MAD esetén nincs él. A legalább kételemű komponensek sorrendjét a legnagyobb belső koszinusz csökkenően, majd a feladatindexek növekvően adják. Komponenst csak akkor tartunk meg, ha minden további törzsre marad feladat. Egy törzs a maradéké, a többit a validáción legtöbbet vesztők kapják. Holtversenynél a fájlbeli feladatsorrend dönt. Komponens nélkül csak a validáció dönt.\n",
+        "controls": "A tisztán validációs szabály K−1 feladatot választ le. A kézi szabály a megadott csoportot együtt tartja, a további helyekről a validáció dönt. A koszinusz, a virtuális SGD-lépés utáni relatív veszteségcsökkenés (TAG-változat) és az elsőrendű affinitás külön-külön maximalizálja a feladatonként átlagolt bejövő csoporthatások összegét. Egyedül álló feladat pontszáma nulla. Az elsőrendű érték a tanulási ráta és a skalárszorzat szorzata osztva a célveszteséggel. A nevező mindkét veszteségalapú módszernél legalább 1e-12. Egyenlőségnél a kanonikus csoportvektorok lexikografikusan első eleme nyer.\n",
+        "surrogate": "Csak MedIMeta esetén öt körmérkőzéses kiosztás lefedi mind a tíz párt minden fejlesztési magon. Feladatonként az önálló állapothoz mért validációs ACC-eltérést becsüljük a társak jelenlétéből, tengelymetszet nélküli L2-regularizált lineáris regresszióval (büntetés 1). A tíz mag minden mérése, a teljes megosztás is szerepel. A becsült javulás összege szerint választunk a 25 kiosztásból.\n",
+        "design": "MedIMeta esetén mind a 25 címkézetlen, három nem üres csoportot tartalmazó kiosztást megmérjük. MedMNIST esetén a megnevezett szabályok mellett magonként azonos csoportméretű véletlen permutáció és az eredeti A kiosztás szerepel. Mindkét esetben mérjük a teljes megosztást és a különálló hálózatokat. Azonos kiosztást egy magon belül egyszer tanítunk.\n"
+      },
+      "decision": {
+        "metric": "Az öt tesztpontosság azonos súlyú átlaga, eltérés százalékpontban.",
+        "primary": "A konszenzus mínusz mind a 25 kiosztás átlaga, a kiválasztottat is beleértve. Húsz páros különbség.",
+        "secondary": [
+          "validation",
+          "manual",
+          "tag",
+          "surrogate"
+        ],
+        "test": "Egyoldali páros t-próba nulla különbségre. Kétoldali, egyedi 95%-os t-intervallumok.",
+        "alpha": 0.025,
+        "multiplicity": "A négy másodlagos próbát csak az elsődleges p < 0,025 után értékeljük, Holm-korrekcióval. Az azonos kiosztásra vezető szabályok döntési számításához p = 1, az önálló többlet nem azonosítható. Nulla szórású, nem nulla eltérés esetén nincs formális döntés.\n",
+        "descriptive": "Feladatonkénti pontosság, kiegyensúlyozott pontosság és becsülhető osztályokra átlagolt egy-a-többi-ellen AUC. Legrosszabb változás, rang, egy feladat kihagyása újratanítás nélkül, azonos csoportméretű kontroll, magonkénti különbségek, számítási költség és fejlesztési stabilitás. A MedMNIST-en az Organ-hármas egy egységként és elhagyva is szerepel. A 64 képpontos beállítás a felbontást és az előtanítást együtt változtatja.\n",
+        "stopping": "Nincs időközi döntés, pótló mag, feladatcsere vagy mintanövelés. Hiányos, váratlan vagy hibás eredménysorból nem vonunk le következtetést."
+      },
+      "execution": {
+        "stop_new_hours": 10.5,
+        "stop_worker_hours": 11.4,
+        "resume": "Kizárólag kijelölt, azonos tervű mentés folytatható. A félbemaradt modell tanítása elölről indul."
+      }
+    },
+    "config": {
+      "data": {
+        "tasks": [
+          "pathmnist",
+          "chestmnist",
+          "dermamnist",
+          "octmnist",
+          "pneumoniamnist",
+          "retinamnist",
+          "breastmnist",
+          "bloodmnist",
+          "tissuemnist",
+          "organamnist",
+          "organcmnist",
+          "organsmnist"
+        ],
+        "size": 28,
+        "n_train": 200,
+        "root": "data"
+      },
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "train": {
+        "optimizer": "Adam",
+        "lr": 0.001,
+        "epochs": 100,
+        "milestones": [
+          50,
+          75
+        ],
+        "batch_size": 128,
+        "joint_batch": 11,
+        "augmentation": "none"
+      },
+      "probe": {
+        "every": 5,
+        "batch_size": 64
+      },
+      "grouping": {
+        "threshold": 3.0,
+        "networks": 4,
+        "branch_at": 10,
+        "pair_seeds": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "related": [
+          "organamnist",
+          "organcmnist",
+          "organsmnist"
+        ]
+      },
+      "modality": {
+        "pathmnist": "microscopy",
+        "chestmnist": "xray",
+        "dermamnist": "dermatoscopy",
+        "octmnist": "oct",
+        "pneumoniamnist": "xray",
+        "retinamnist": "fundus",
+        "breastmnist": "ultrasound",
+        "bloodmnist": "microscopy",
+        "tissuemnist": "microscopy",
+        "organamnist": "ct",
+        "organcmnist": "ct",
+        "organsmnist": "ct"
+      },
+      "large": {
+        "size": 64,
+        "pretrained": true
+      },
+      "models": {
+        "separate": {
+          "groups": "separate"
+        },
+        "hard": {
+          "probe": true
+        },
+        "heads": {
+          "head": "mlp"
+        },
+        "adapters": {
+          "adapters": [
+            "layer3",
+            "layer4"
+          ]
+        },
+        "private-top1": {
+          "private": [
+            "layer4"
+          ]
+        },
+        "private-top2": {
+          "private": [
+            "layer3",
+            "layer4"
+          ]
+        },
+        "private-top3": {
+          "private": [
+            "layer2",
+            "layer3",
+            "layer4"
+          ]
+        },
+        "moe-task": {
+          "experts": [
+            "layer3",
+            "layer4"
+          ],
+          "gate": "task"
+        },
+        "moe-task-top1": {
+          "experts": [
+            "layer3",
+            "layer4"
+          ],
+          "gate": "task",
+          "top_k": 1
+        },
+        "moe-input": {
+          "experts": [
+            "layer3",
+            "layer4"
+          ],
+          "gate": "input"
+        },
+        "moe-input-lb": {
+          "experts": [
+            "layer3",
+            "layer4"
+          ],
+          "gate": "input",
+          "balance": 0.01
+        },
+        "moe-uniform": {
+          "experts": [
+            "layer3",
+            "layer4"
+          ],
+          "gate": "uniform"
+        },
+        "grouped-agree": {
+          "groups": "agreement"
+        },
+        "grouped-random": {
+          "groups": "random",
+          "like": "grouped-agree",
+          "draw": 0
+        },
+        "grouped-modality": {
+          "groups": "modality"
+        },
+        "budget4": {
+          "groups": "validation"
+        },
+        "budget4-low": {
+          "groups": "low-agreement"
+        },
+        "budget4-random": {
+          "groups": "random",
+          "like": "budget4",
+          "draw": 1
+        },
+        "dynamic-early": {
+          "probe": true,
+          "branch": true
+        },
+        "tag4": {
+          "groups": "tag"
+        },
+        "pair4": {
+          "groups": "pairwise"
+        },
+        "joint-ew": {
+          "joint": "ew"
+        },
+        "joint-uw": {
+          "joint": "uw"
+        },
+        "joint-pcgrad": {
+          "joint": "pcgrad"
+        },
+        "joint-cagrad": {
+          "joint": "cagrad"
+        },
+        "joint-famo": {
+          "joint": "famo"
+        }
+      },
+      "confirmation": {
+        "run": [
+          "separate",
+          "hard",
+          "budget4-consensus",
+          "tag4"
+        ],
+        "models": {
+          "budget4-consensus": {
+            "groups": "consensus"
+          }
+        },
+        "alpha": 0.025,
+        "claims": [
+          {
+            "id": "C1",
+            "family": "elsődleges",
+            "a": "budget4-consensus",
+            "b": "separate",
+            "metric": "acc",
+            "margin": 0.0
+          },
+          {
+            "id": "C2",
+            "family": "másodlagos",
+            "a": "budget4-consensus",
+            "b": "hard",
+            "metric": "acc",
+            "margin": 0.0
+          },
+          {
+            "id": "C3",
+            "family": "másodlagos",
+            "a": "budget4-consensus",
+            "b": "separate",
+            "metric": "auc",
+            "margin": 0.5
+          },
+          {
+            "id": "C4",
+            "family": "másodlagos",
+            "a": "budget4-consensus",
+            "b": "tag4",
+            "metric": "acc",
+            "margin": 1.0
+          }
+        ]
+      },
+      "confirmation_seeds": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ]
+    },
+    "sources": {
+      "config.yaml": "0c005012f7932aa7afaff6e643e9a4a26a9069381e30dc8bc3428f01c0791d6a",
+      "notebooks/00_kozos_fuggvenyek.ipynb": "e9316dfada23063703a66aef18af9c0aa35023c3300ef221f23852d5bc9ec66b",
+      "vizsgalat_12.yaml": "1f2e34995d64a17f00d33941b407cf605c512e3e5360248ac4e2389c928c818a",
+      "notebooks/12_kulso_vizsgalat.ipynb": "e96ea4e0e9bbda5250faff2f5489b33704e48443c12bf9506de531621bda1eb5"
+    },
+    "revision": "76a65a78349c4a549fcb9f67cf99ffd80bba5ac5",
+    "sha256": "a865e6a6772f267021b87996b53d0026c5609397c8a49d062cbb916e70543ff0"
+  },
+  "kozos": {
+    "sha256": "a865e6a6772f267021b87996b53d0026c5609397c8a49d062cbb916e70543ff0",
+    "settings": {
+      "source": "external",
+      "size": 64,
+      "train": 200,
+      "model": "resnet18",
+      "pretrained": true
+    },
+    "data_id": {
+      "aml": {
+        "endpoint": "aml/task_labels/morphological class.npy",
+        "md5": "8fcaa86086c12bf324c3acc26d3e1ec8",
+        "counts": {
+          "train": 12855,
+          "val": 1836,
+          "test": 3674
+        },
+        "files": {
+          "val.npz": "8c2dda4e65c3e0af1113b7d4ea1e64e19a3ae8ce15f19a5f2d2a3c7894f27f0b",
+          "test.npz": "2eaffb1293e4125765a742e6831975d1af622e983a9d9f1136d5e9d03f396bfb",
+          "train.npz": "1f84c3f61add24084efc9afea79f4a5c995d2c851f7a117a9d4d2e436e22670e"
+        }
+      },
+      "fundus": {
+        "endpoint": "fundus/task_labels/disease presence.npy",
+        "md5": "e3ef6be180ec9583889d7ad8823e6eee",
+        "counts": {
+          "train": 1920,
+          "val": 640,
+          "test": 640
+        },
+        "files": {
+          "val.npz": "10f68a2e10f2c7425cae1ce3e96ceadd353ba47783b156680acf05dc27c22d30",
+          "test.npz": "e983cc3f627e5af8fb2a374e68a90e230aa8c09f692fefc6a5da5fe9b6468c07",
+          "train.npz": "008bde691ce1e7474fcacfd1c0c61ed50d750763bf71074adbb3582485712c02"
+        }
+      },
+      "glaucoma": {
+        "endpoint": "glaucoma/task_labels/Glaucoma suspect.npy",
+        "md5": "a322c4762de97b510f07b94297038219",
+        "counts": {
+          "train": 857,
+          "val": 152,
+          "test": 336
+        },
+        "files": {
+          "val.npz": "619ed935bc431e62f686409a9fa3fbc4e03895913adab3039abacec96451292f",
+          "test.npz": "f648f4250c436c054a33d24e436d4b2bf662d0fa6542902a8998613e3574a419",
+          "train.npz": "6adc5a4c58fc7d1c4b2597808c42becf050fa31ce6dda0db7b749a8cb25cefb6"
+        }
+      },
+      "mammo_mass": {
+        "endpoint": "mammo_mass/task_labels/pathology.npy",
+        "md5": "b69263af33bc46e9363b4370f7f1b88d",
+        "counts": {
+          "train": 1126,
+          "val": 192,
+          "test": 378
+        },
+        "files": {
+          "val.npz": "9a120b954981d6ccc9b9609412dc9da01e8dc34aecd08dc29a48be22eef5e471",
+          "test.npz": "4cced8574a5742be5e0898d70e6191433480603e5f5967eca8a119aea1ea1337",
+          "train.npz": "d06b8434cd0af7d3d9183fac16e1206f110272402d0a11fd0b95aa0b0a535097"
+        }
+      },
+      "skinl_derm": {
+        "endpoint": "skinl_derm/task_labels/Diagnosis grouped.npy",
+        "md5": "5e7cdc68c444cc93d2f315131ca18df7",
+        "counts": {
+          "train": 413,
+          "val": 203,
+          "test": 395
+        },
+        "files": {
+          "val.npz": "a439f265a33d94773ac702a296ed0a337a41274f7db9a67e640bad5708d6036d",
+          "test.npz": "3f6cebb0398e86d6d469af83e9d67dbda82a837ff3f2e5173ba88aaaf7bad755",
+          "train.npz": "852cbe120c90ee4878adcd2723f90e218dcd29db79c10f79a2ad1819dbe966c6"
+        }
+      }
+    },
+    "versions": {
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "medmnist": "3.0.2",
+      "numpy": "2.1.3",
+      "scipy": "1.16.3",
+      "scikit-learn": "1.6.1",
+      "pandas": "2.3.3",
+      "statsmodels": "0.15.0",
+      "PyYAML": "6.0.3",
+      "Pillow": "13.0.0",
+      "h5py": "3.14.0",
+      "python": "3.13.16",
+      "cuda": "13.0",
+      "cudnn": 92700
+    },
+    "gpu": "Tesla T4"
+  },
+  "mintak": {
+    "100": {
+      "aml": "3832115588f5e3824316d265c9740e71b1b6de4f9389b07eb0bd7bb83524acc4",
+      "fundus": "5550330698617e1744d2d9f9caeb050e7f5cbc82cdff67712df21c07bbad5006",
+      "glaucoma": "236611486b92e54226e75ccc65c82cb652008e459e95c1e81e8c508e54e067f4",
+      "mammo_mass": "330fe29381cb8b1d3bd29d26e03ecc66cb4d5b18bfa675a731f721b62b6f687b",
+      "skinl_derm": "281f9faba213b61e06dea2720ecc685cd7bc6fc28669b2ca2e23fa7fdca20385"
+    },
+    "101": {
+      "aml": "6e0b7f2ce7144f5c30b81448d153344c8a849c4506b0c3e631a4862cd23fe9b6",
+      "fundus": "760119e328899e168e75bcf2e48674d120930ed048b08e22147ded189d516baa",
+      "glaucoma": "3b5f9e458458a1de227775fea91399d8b89864a82bc2b1949719df59376825f5",
+      "mammo_mass": "2d225f5692f6d224041fb9e384c8537f012dc827628640b1243409d10c215c61",
+      "skinl_derm": "06352d254b0e84c748caad4b545717efbc7e88f24d9507408ff8f654bb8ca43d"
+    },
+    "102": {
+      "aml": "47b70a7b42e25004d6f39589cd4b2f69f3512d536ef06678cfd2cd86e3d86207",
+      "fundus": "68f8cfb6806cbcb7e663ef2ee219ed31a509a5c3b9574f1fb592383fb638ca55",
+      "glaucoma": "8580bfb532421dd3aa5f56175ce497a2287a15a301c4e06ce725ff33b6a2bcf7",
+      "mammo_mass": "d61f186751aae4bff97a6dcdaf50d6e1e0aeb80991e00a04eeb21afdba3b82a4",
+      "skinl_derm": "300145dfc6bdabb1f6da23494df0b93adfb91831ae9877dad00f406225b98e6f"
+    },
+    "103": {
+      "aml": "320489eec3d8ac9bdfb70ef43f4e3fcaca947c32dbb1e6a0f170b33317b7b00d",
+      "fundus": "f9764ed4241eed563a27df459b2a7be9ec255d3a29bb6c0fbdf55c5594711618",
+      "glaucoma": "a243654af8d1303b33e88fa7c01a70464c9ba41caac6250af60fbe06559ff39a",
+      "mammo_mass": "66c13eb584d3f7caf76f7515f97bbb03c67a6e571bf903a7cded2b167fa327a3",
+      "skinl_derm": "66856fee191459fd2fa5c891a5de7fb546fa4701fcc6920ae7a28069d25ba1de"
+    },
+    "104": {
+      "aml": "5f89fbe0cbbb0c5c3200c40c9d2eb80a18aea3735b58f71b72efd85dddc8a098",
+      "fundus": "62f8014f13f1aa584f10eda3cece08824f94dbf06b1ad5f528d0a72fc13d3e2e",
+      "glaucoma": "9c62d6457c042f691843ae9a2fb8dbe157ebecf33a2dc1e2fc40bbc3a612e433",
+      "mammo_mass": "227bcdce9e3e7a7da054c4ce78dd2b3bfba8ebcc2a9c0be6bf3b3ae588ed2a7d",
+      "skinl_derm": "f7abf0057ac3e3c853e83ab56f271dc91717e1024bfb654d194b9719c4dce852"
+    },
+    "105": {
+      "aml": "ff4795078f24eb28ef8da0de8149556e7758c71d0a4e4b8e4a7cd969db1a5ed8",
+      "fundus": "78f5b592c4090781c037f6d6c95509d4bab31737c92e6132c1724631166f16de",
+      "glaucoma": "b0fca06e2b261ce9d12debf3a3c7fe03b901a14791d552141ec7d24c43c21f58",
+      "mammo_mass": "6482596bc07a3b682b8a767eaddf07757f5e755d04a08ae3638a9949d6af9da8",
+      "skinl_derm": "55af6af7d4ba81eafcd74683969da7c240d2c85041753017ca9fd4343ee17af7"
+    },
+    "106": {
+      "aml": "a70d93f91e8ec9f0c6b871442c413fd4babb08bdc866237a842695cc80ddbca0",
+      "fundus": "e613b24236f52658eb3337821f41cafa371eec4129df67ae83598bcb13da8d09",
+      "glaucoma": "837a2a7e67fa463246a7c0f813fa6b9cf6fd336ec481348fca353d80565dd170",
+      "mammo_mass": "e0c3fb85c318cb651636ef3dec11155dd1e2bc044418b1df784a1919d2805f34",
+      "skinl_derm": "ff9f32b65ad6a8ab405c247edc13ea81b8184967a8977e256b586a656d98785b"
+    },
+    "107": {
+      "aml": "263b18172c401f134883e5a56c299b98180fa384b59cc757431e438ff57de7b6",
+      "fundus": "4f055e9463e3457f5cee21a56536e648714b3e80a604506d0cbd6de07470a138",
+      "glaucoma": "8bc88f36e0ef5e3a667788a80fc9874a1fd9262b6a2f49c6fba8aeb6ff9f0146",
+      "mammo_mass": "f9bf81f2347de4b4d6378a9ecc0ebc9d9b428f8d7989f063afc046af225efb17",
+      "skinl_derm": "a135a87cb2e464bfcd277c8b6a6f5d71f9d65e5b6406885c43a596e3c37f66fc"
+    },
+    "108": {
+      "aml": "e967c6927b30a6cd910805a2e7865e012f0e564599682756674cca0f512c700b",
+      "fundus": "ab1e811da58660828238a9298a53e9fa972abbfd6c2a748f69d25f81e1a98dbb",
+      "glaucoma": "2060994c2b14c99f617f2bc6bc7a69889dbb3b39039455a82d185b1c32b0c647",
+      "mammo_mass": "f0e4a6d76041a1ca5d5bb7c31205c082a3e4755b8b4a85137f6373322fde8086",
+      "skinl_derm": "1c1214ad58da2b290b3a29fc9dd41f15ba944af813b79e689972862d5f65d7a8"
+    },
+    "109": {
+      "aml": "77e8df8aca5bd0ecd356579c06c1c8d9d7067fde02eaed4f19c226d23820e687",
+      "fundus": "0efe7aa5fafa6382e947043ebc1fa82a28d6aacbe8bb2ee973bf01ba965db666",
+      "glaucoma": "0826c91a7a6909bbda6320251ec8142f20501ff16a0cb59a54af6a788e054c38",
+      "mammo_mass": "d12ec6160b3b8e89995757c05e9bb97f755966d3f1ec04bfc0c51c16dbfeb876",
+      "skinl_derm": "1cc06291ecb7d7653544e437f64ff65e94618725016af36ef950d7a7e6d99020"
+    },
+    "120": {
+      "aml": "deda666d0cf952c7d5b12336e1b2b864bcac5ec0e37a566ab9d6095ec2c1656d",
+      "fundus": "8d774f994a0de59a6496bdeb12c607c76ed5e9a6cb41bca52606ac712172cabe",
+      "glaucoma": "4503cc236dd52339235921e26a108fda0fa400eec71977cc120513adae893b46",
+      "mammo_mass": "af6e4f55587998fac35c8f8b6443ffbce11919ea98e9757fafaaf30b21a2c8b4",
+      "skinl_derm": "a409ffdce5531317e0592bb9950dd3ad22c5dbf36f7b7daa9893ec72c164b900"
+    },
+    "121": {
+      "aml": "b1274ec892d1f4f45f16a7e520cfc2a3684de639cd7928886d19f3bc2ffabc83",
+      "fundus": "abcc85d383e2afd423f2bc3d378ca48840cd60def152b5c40863614153d7ee95",
+      "glaucoma": "5b08f933d607b85b535f6e298f18ec717c4e4fb88e2e4d64b4f2d1cee8976d30",
+      "mammo_mass": "598ba28b70db9b0f8ee348a41c3dea3fe448ca7beb851604c4d114691fe7a812",
+      "skinl_derm": "413e094b2fd77f159490ce2bd65751b418173a1f48b11e89eb7cc4953575ed9d"
+    },
+    "122": {
+      "aml": "d399827ebf8b5c5e94e3e587e5244ff3e82fca4b6856c3eb4a04f115ff7c01e2",
+      "fundus": "860a7b66ff92cfb5262aafeaa85203fdde3e42a4c9fcb1697f7210190fc63585",
+      "glaucoma": "16d45b63a68e3b32062bb766f502c751ddeacf1b0f0ba4d1def7bb374c550d85",
+      "mammo_mass": "6678182125cc9bceff91ec46da921441449ed462cd2b61ba0580d63698b8f8e0",
+      "skinl_derm": "cad2772919964c343393442c28bc1b058d4b6c4914cb79a83863c074d2dc6319"
+    },
+    "123": {
+      "aml": "6c7d373a201e10288a6fb37bb8ffda00d11b727904bff1b92443dfb7197b7eef",
+      "fundus": "a08ba47c3a5ac2a928514ab94ac5803a9da2d5555e60273c9df15a294d8176a9",
+      "glaucoma": "081f100a02b4787a751f49708d93bcf6d25f0b18352a162aa338ea5c21540937",
+      "mammo_mass": "24cd54c0573083bcde8a923b3165bddcc6797e8bbc64946d51678548ae3c74d6",
+      "skinl_derm": "dcd973a2977e10f5ae4ceb8c5f0561bd8ba4e29230231341a1919a51972bded4"
+    },
+    "124": {
+      "aml": "8d5688dbf53d1e75ddd96d29f85ae76f560b51d1c903e752f5bd9e557f69548b",
+      "fundus": "2dedbdb76cf6f19e5a54a3dcaba086585d644d5fd1cd8b0e791beb18ff8d8fb2",
+      "glaucoma": "9ac9d8c86083ec530295cf13ccc832333e874988e2951689d931e69fafee33e3",
+      "mammo_mass": "0c8d91acbade31ae96a557f037bf1719d33d20b14e9eaf0d38e9a33b082706a2",
+      "skinl_derm": "1c21be57db029a4560c8a5f9020488d0414c7977464b5ffb44d2c2c1f079f891"
+    },
+    "125": {
+      "aml": "f02a9078d0f7408efc1c6a71420a3097e8891d0c8dc42a04567cdd01af00e5b9",
+      "fundus": "2ba784a8de439cb865c17dd870b793cce7aa662ceecf3862b5f4bbeede1e1d89",
+      "glaucoma": "0be29349d9a92535bcdbe2fb8c9f411f13f3a2999cb1ac8e4e5b0cfd9886c2d2",
+      "mammo_mass": "773a5bae27f8727b19467ed0d14eb5869a7a5c41b12e6eb0ba4a95039235ea23",
+      "skinl_derm": "ed64d3a2f2dd648fac38baebf35b7695c114bc2302e2717cfaa4e4b37701aa4f"
+    },
+    "126": {
+      "aml": "c428ed15fb91e03d29532a68896013a59d0c7098ddbf07fb68068fb595b7b15e",
+      "fundus": "197052be987aace1d3b0af1e636a2e8524b4cd555f13f05e4e3904e6b0df25bf",
+      "glaucoma": "23845a7af8bdb9795d4f518f619412c27891e176c50431e89d37f1e34bc393e2",
+      "mammo_mass": "f642f603a96a69e5299a4a8961d03c8afcbc815c343ed89de13470bec622716d",
+      "skinl_derm": "25d021ae18a0e7d90485c5e3b994c4596e8b50596274f0d7c71ab08c035b1ab5"
+    },
+    "127": {
+      "aml": "4405a8e6afb7ec440136ca20475de5ef29a4def3998ed87bf38bab791a34622e",
+      "fundus": "826d5faa26bef0cbe2f0587c49b0134380ffe8f01910d173b4c3c8c834450c78",
+      "glaucoma": "0a837879354cb81a05efa745e76a1714e16eb613b979d67657bc31d6f21f6df5",
+      "mammo_mass": "731d687606a221ee295b946193b2783b262792e1b1e9c43af53d2d87897d14f0",
+      "skinl_derm": "8b7f18bda7c5202f118032f980714f13c8669d1b70df4a25536192adbde81272"
+    },
+    "128": {
+      "aml": "c3b250d639c9b1cf981a2f153a109528e309a833ecae8727d45bed310aa892e7",
+      "fundus": "40867836b1be883f066404198277ee4aae0f098acc1993ed782cf4ad985360f9",
+      "glaucoma": "dbd25235fff5ba75d48d0b8396cec450114044fef09a7d6ed21c8789ea235992",
+      "mammo_mass": "a8c7a5524b5bed6b7cf03e42476350f91226ef40af092ed854ed093c9bd1fac2",
+      "skinl_derm": "c7fc540b91afdf3b2a2f615bf06a92f1ac46515be0f276a9685bbf0d03b3dcab"
+    },
+    "129": {
+      "aml": "556699c2c351779fda7060f914d39c4619f5811f862df23c0ea4fa24e5b68a6d",
+      "fundus": "9279c2a303c3ee334fd713236ae193e9c870b39ebdc12270fc05d76f5a866e93",
+      "glaucoma": "ed68dcec8ce2f66c0139a94fb8a84786b3252f40970822ce4c7fc16b7c227ba3",
+      "mammo_mass": "e6c26039788ffc46f96130d520e249cf50444460fdb206fe0d96c078f7f18d95",
+      "skinl_derm": "e89acffe096b08166e1a950f97c45e3011ef580aa28fe4ba2d409a4beea3c118"
+    },
+    "130": {
+      "aml": "e696e45b79dc74d696d5548d17e53d90578f74dbcb66069b09d3ea2d6c6097a4",
+      "fundus": "755511d6770d177247ace9d248af62720ce52cd20d9c000ab09802cde0dfbc35",
+      "glaucoma": "3b60166551392db9090f4f44d28bf8cd9af0c4851b29a1d2f857f089ae05b26d",
+      "mammo_mass": "2f757236653dce5e766af82bd59c9c38fa59d240f954f2dc8aa95caba63d3de9",
+      "skinl_derm": "644a83606046ec4b250ee2981df875ed72c5095fab0187e491063163f66c56c0"
+    },
+    "131": {
+      "aml": "9af0669912b270dac5d46d59da6df02f0818c84042c31937ce95a6db665fd4c3",
+      "fundus": "6caab9df7c6ca26a049c1a4e20ac52e332141ff06c0bc81532c75483964a3a8b",
+      "glaucoma": "f0e62b4c1df1e2e634d800225f8714586dd949490deee7463d2c74b8f3b7d319",
+      "mammo_mass": "9e6b1a3e1f3d39173f8fcfb71f9ce560f79b5f2ec8924099ad1ba2f2813d37ec",
+      "skinl_derm": "9cfbdd014e84443d419b191b51c3a3f79fb541a891c1d6e3d8fa4dda14407475"
+    },
+    "132": {
+      "aml": "4e4e670d781e82c6cc54c1d10691ab1cceb41fdef724e70d244cb7dd3b25dece",
+      "fundus": "7ddb340322e1a990db7211691f8a985ddd28b5e2d664af30878451c054dc8df5",
+      "glaucoma": "ce17e58d9dc9d6f1946aacb1752ba55f4d7e4cdf1eec8ac615910399f0ddbd16",
+      "mammo_mass": "cb5f470c286aa2ad1ddbbfa68904c23017de3fc4fef4c6c5e6b8590c912692f2",
+      "skinl_derm": "ab38be4eebb2fcc0d987525f4e84f224c75ae0bd4df0caa4b1851555ba766476"
+    },
+    "133": {
+      "aml": "18f70991c01f66907038ff984ba3fa9da598d5b743313261c9ae93be5f6990e1",
+      "fundus": "2e4c35846f7795b6baa6af51c5e8ecc93c0f31644e08f3d26b2f4bf9aa03450e",
+      "glaucoma": "f1e60d4966a1b75afa1e561c4ad0bada5730b86718506818d454eef18006cc55",
+      "mammo_mass": "b218a43082b5c146d561178bea8edbfeb8e4cb5fa925f1fd9c8787c2bf7ab336",
+      "skinl_derm": "de72d0f5e7fdbd23cbe96da2d8ba2523661b5390f32708268dd700cd3d1092b7"
+    },
+    "134": {
+      "aml": "dce6fe69e793519d8a62bf46556d883b97800fcb3d0fd7d5f16934ac5ce05dc8",
+      "fundus": "eb6649fb3eb01af125df963d689fdf33675e7b687c958c643ba16ce877f258b8",
+      "glaucoma": "5f7c709e6fc9789f4d307774fe93b04aa7863f8320e8e97340b000d1c259a8be",
+      "mammo_mass": "7453ad4dca103a648e07a66aa5a782647633db25a5c0468e891c6fd9bc447108",
+      "skinl_derm": "610c3e0a9c7ba0286e10fd4ee8c0e3307c055fa4273cd895cb926922f2d624b0"
+    },
+    "135": {
+      "aml": "a89b60bfafff519c45de9664d7f00e08b42312941da4f768a4c8533b8170d730",
+      "fundus": "e41d98e1c09f5c55b93c0fb662ccfd038f0d620299479bc35ad90c8ee8b7faca",
+      "glaucoma": "1d1a02c11242ee5884c8d1c97c7eba7fe2bc99fe41eaffe0f024abec6793bcac",
+      "mammo_mass": "cfcdc5ce359adf03328ec510e0d6573c1bf4c24ff698faa80805b510085c3d33",
+      "skinl_derm": "cdfb3cd53a45ca92663a839fa194379a44874ebf6906bd86a1c3e7e1af32da6f"
+    },
+    "136": {
+      "aml": "b26fb3d057fe6d3161290e7c1414cffe2916c12ebd765d97f1c7736260e95972",
+      "fundus": "58050096a46e5a5f3976b00001bc3ec1bd562b0d2145de97325db8f4a2fbbe9e",
+      "glaucoma": "e5a65cf13c1680d7baacf2a0262a1a882ad583fe965d3f0dd35e20555fcac82e",
+      "mammo_mass": "ed5cf392b0e324118df2abf54a3fbaecfd2d7c42dfd2a97a1fc19853ad9f1e0a",
+      "skinl_derm": "15463b3168f02f2da92f096599dc0b0ca3354cb0e36b6df3a34ddae79b130dca"
+    },
+    "137": {
+      "aml": "d225f4a65bab57f5b32e1562dc911ff8010bbd4f0bf906d50fb5d9ffd089ad3f",
+      "fundus": "fb1346d5a93e1989d76d7b83e606f89a869f1ca48654558501931433258e8f62",
+      "glaucoma": "0fb3e14d315316f4027ad267dcdfab8143de7df92f45f511a7d1b856d981c424",
+      "mammo_mass": "0530f8448d73fb5bf2c37e664def5d13aafae309469e9682d300832c9ec4e656",
+      "skinl_derm": "8f0c3b3732ec76ef1911d9b4c13c1493188b1a51f4ffdfccb450cb8745483a5d"
+    },
+    "138": {
+      "aml": "fabcd820ab3c06f9663203f03b3a311b85400586126c45414be3ff41162b38d2",
+      "fundus": "ccbe6b688a5b1061edffb78d49266ff558a380e4d91441ce9ee4676576eeeb33",
+      "glaucoma": "82b7b9ee6145f327d0e843251e61cb2dc0a226e641e65965b046094043d7388c",
+      "mammo_mass": "13ba81b3ab3dbb8da3791bbbd0626422217d2b8ed1c5a65f2eebb1e84778acf8",
+      "skinl_derm": "7e20340e49aa53e8436b0311dd07a316c61c7ed04706c9f020dac22c631c38be"
+    },
+    "139": {
+      "aml": "c445cc154f9efa3195bfc4a0a62acf4237c01ded3074afdc1e9fef7551ac4ded",
+      "fundus": "a02b31f36fc2d2c359e2683a965442897d93b17157d6e507ee5a0748759cf066",
+      "glaucoma": "ae8c3089afc1f62e32c5442ba7135a8a5cfb52775c5577e8d5e1e901dab10621",
+      "mammo_mass": "80d0755d3982b1b57341aa7a21eb5516a31550f6a70950121befc38b83b6eef9",
+      "skinl_derm": "23df89268aa47298af530ed1717f5600e0d4fcbdbde63e3ac70fec3d084a4179"
+    }
+  },
+  "kiosztas": {
+    "sha256": "a865e6a6772f267021b87996b53d0026c5609397c8a49d062cbb916e70543ff0",
+    "discovery": "ffb983cd4b82ec194c475b03d61672347363c611e199c48ab94b06e43e8e7e99",
+    "choices": {
+      "consensus": [
+        0,
+        1,
+        0,
+        0,
+        2
+      ],
+      "validation": [
+        0,
+        1,
+        0,
+        0,
+        2
+      ],
+      "manual": [
+        0,
+        1,
+        1,
+        0,
+        2
+      ],
+      "cosine": [
+        0,
+        1,
+        1,
+        2,
+        2
+      ],
+      "tag": [
+        0,
+        1,
+        1,
+        2,
+        2
+      ],
+      "linear": [
+        0,
+        1,
+        1,
+        2,
+        2
+      ],
+      "surrogate": [
+        0,
+        1,
+        0,
+        2,
+        0
+      ]
+    },
+    "loss": [
+      -0.008605664488017473,
+      -0.0032812499999999023,
+      -0.0032894736842103978,
+      -0.009895833333333437,
+      0.00886699507389166
+    ],
+    "cosine": [
+      [
+        0.999988822221756,
+        0.006380986048528939,
+        0.004985183726394098,
+        0.009357970651711183,
+        0.009546636753297205
+      ],
+      [
+        0.006380986048528939,
+        0.9999886494278908,
+        0.014630140127643243,
+        0.011619955637117528,
+        0.013816402962276698
+      ],
+      [
+        0.004985183726394098,
+        0.014630140127643243,
+        0.9999875304698943,
+        0.00852461056282118,
+        0.010481821534958725
+      ],
+      [
+        0.009357970651711183,
+        0.011619955637117528,
+        0.00852461056282118,
+        0.9999867403507233,
+        0.013561254393778654
+      ],
+      [
+        0.009546636753297205,
+        0.013816402962276698,
+        0.010481821534958725,
+        0.013561254393778654,
+        0.9999884222149849
+      ]
+    ],
+    "tag": [
+      [
+        0.012768228709697724,
+        8.456194400787355e-05,
+        4.7667562961578365e-05,
+        0.00012088090181350706,
+        8.608514070510864e-05
+      ],
+      [
+        0.00017833590507507324,
+        0.01582859379053116,
+        0.00022004544734954834,
+        0.00013250839710235597,
+        0.0002574867010116577
+      ],
+      [
+        0.00011906528472900388,
+        0.00032556563615798956,
+        0.01642637497186661,
+        6.679028272628785e-05,
+        0.00020359152555465696
+      ],
+      [
+        0.0004949467778205873,
+        0.00037029790878295894,
+        0.0002202849388122558,
+        0.030180113792419434,
+        0.0006665107607841493
+      ],
+      [
+        0.0002818344235420227,
+        0.0003222445249557495,
+        0.00019271486997604368,
+        0.00038071167469024665,
+        0.02257339614629745
+      ]
+    ],
+    "linear": [
+      [
+        0.013080062682881363,
+        8.527861945908111e-05,
+        4.797296808195472e-05,
+        0.00011901618167157889,
+        8.648289999005797e-05
+      ],
+      [
+        0.00018178001514253863,
+        0.016180911571439534,
+        0.00022056077846666433,
+        0.0001330377700701595,
+        0.0002625904041574507
+      ],
+      [
+        0.00012026993280950826,
+        0.00032953708394586553,
+        0.01685003588302425,
+        6.286485474091563e-05,
+        0.00020594921036115686
+      ],
+      [
+        0.0005084287408674966,
+        0.0003811911685501723,
+        0.00022388918850002292,
+        0.03286032200289628,
+        0.0006864440535447097
+      ],
+      [
+        0.0002855213379857618,
+        0.00032705082292518384,
+        0.00019481906004644678,
+        0.0003924861801299641,
+        0.023245537746157424
+      ]
+    ],
+    "stability": {
+      "100": [
+        0,
+        1,
+        0,
+        0,
+        2
+      ],
+      "101": [
+        0,
+        1,
+        0,
+        0,
+        2
+      ],
+      "102": [
+        0,
+        0,
+        1,
+        0,
+        2
+      ],
+      "103": [
+        0,
+        0,
+        1,
+        0,
+        2
+      ],
+      "104": [
+        0,
+        1,
+        0,
+        0,
+        2
+      ],
+      "105": [
+        0,
+        1,
+        1,
+        1,
+        2
+      ],
+      "106": [
+        0,
+        0,
+        1,
+        0,
+        2
+      ],
+      "107": [
+        0,
+        0,
+        0,
+        1,
+        2
+      ],
+      "108": [
+        0,
+        0,
+        1,
+        0,
+        2
+      ],
+      "109": [
+        0,
+        1,
+        0,
+        0,
+        2
+      ]
+    }
+  },
+  "futaslista_sha256": "f7967fd96424bc4b0d945f2254b78ac77e9521e4883da5a75c254b8f9de65b41"
+}

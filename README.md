@@ -2,7 +2,9 @@
 
 Mely feladatokat érdemes közös hálózaton tanítani, ha tizenkét különálló hálózat helyett csak négyet szeretnénk tárolni? A [MedMNIST v2](https://doi.org/10.1038/s41597-022-01721-8) tizenkét kétdimenziós feladatán a kiválasztott kiosztás **134,07 millióról 44,72 millióra** csökkentette a tárolt paraméterek számát. A 20 ismétléses kontrollkísérletben a feladatonként átlagolt pontosság 66,82%-ról 67,39%-ra nőtt.
 
-**Az eredmény erősen függ a három CT-nézet súlyától.** Ha mindhárom külön feladat, az előny +0,57 százalékpont. Ha együtt egy egységnek számítanak, az előny +0,03 százalékpont. Az ismert közös képforrás és a validációs pontosság alapján gradiensmérés nélkül is ugyanezt a kiosztást kapjuk. Az eljárás önálló többletértékét ezért [új feladatokon vizsgáljuk](#külső-vizsgálat-és-érzékenységvizsgálatok). Ehhez a kísérlethez egyelőre csak a terv és a futtatható kód áll rendelkezésre.
+**Az eredmény erősen függ a három CT-nézet súlyától.** Ha mindhárom külön feladat, az előny +0,57 százalékpont. Ha együtt egy egységnek számítanak, az előny +0,03 százalékpont. Az ismert közös képforrás és a validációs pontosság alapján gradiensmérés nélkül is ugyanezt a kiosztást kapjuk.
+
+**Öt új MedIMeta-feladaton a konszenzusszabály előnyét nem sikerült igazolni.** A kiválasztott háromtörzsű kiosztás 75,003%-os átlagos tesztpontosságot ért el. A 25 azonos paraméterszámú kiosztás átlaga 75,029% volt. A [külső vizsgálatban](#külső-vizsgálat-és-érzékenységvizsgálatok) a gradiensmérés egyetlen feladatpárt sem kapcsolt össze, így a validáció önmagában is ugyanazt a kiosztást adta.
 
 ## A kiosztás szabálya
 
@@ -105,11 +107,29 @@ A [12-es terv](vizsgalat_12.yaml) a **kiosztás szabályát** vizsgálja új fel
 
 A külső beállítás és a rögzített források együttes SHA-256 lenyomata `a865e6a6772f267021b87996b53d0026c5609397c8a49d062cbb916e70543ff0`.
 
-A külső vizsgálatban tíz fejlesztési magon két alapmodell és öt, az összes feladatpárt lefedő elrendezés tanul. Ez 70 tanítás. A kiválasztás után húsz új magon az öt feladat mind a 25 lehetséges, három nem üres csoportra bontott kiosztását és a két alapmodellt tanítjuk. Ez 540 további tanítás. Azonos kiosztás esetén a szabályok közös mérést kapnak.
+### A MedIMeta-vizsgálat eredménye
 
-* **Elsődleges kérdés.** Pontosabb-e a konszenzus a 25 kiosztás egyenletes átlagánál? A kiválasztott kiosztás az átlagban is szerepel. A párosítás egysége a mag, így 20 különbségből számolunk.
-* **Másodlagos kérdések.** Az elsődleges próba teljesülése után következik a kizárólag validációs, a kézi csoportot használó, a virtuális lépéses és a [tanult lineáris becslőn](https://arxiv.org/abs/2303.14582) alapuló kontroll. A négy egyoldali próbára Holm-korrekció vonatkozik. Azonos kiosztás esetén a külön hozzájárulás nem azonosítható.
-* **Leíró eredmények.** A feladatonkénti pontosság, a kiegyensúlyozott pontosság, az AUC, a legnagyobb visszaesés, a rangsor és a számítási igény is megmarad. A gradienskoszinusz és az [elsőrendű affinitás](https://arxiv.org/abs/2602.18591) külön kontroll. Az utóbbi az ETAP lineáris összetevőjét használja, a tanult nemlineáris korrekciót nem.
+Mind a 610 tanítás elkészült. Tíz fejlesztési magon két alapmodellt és öt, együtt minden feladatpárt lefedő elrendezést tanítottunk. A húsz új tesztmagon a két alapmodell mellett mind a 25 lehetséges, három nem üres csoportra bontott kiosztás szerepelt. Az előtanított ResNet-18 modellek 64 × 64 képpontos képeken tanultak. Egy magon belül minden kar ugyanazt a 200 tanítóképet kapta feladatonként. Az azonos kiosztást választó szabályok egy mérésen osztoznak.
+
+**Elsődleges próba.** Minden magon az öt tesztpontosság azonos súlyú átlagát számoltuk ki. A konszenzus és a mind a 25 kiosztást tartalmazó egyenletes átlag különbsége **−0,025 százalékpont** volt (kétoldali 95%-os t-intervallum −0,411 … +0,361). A konszenzus 9 magon ért el magasabb pontosságot a 20-ból, átlagos helyezése 13,35 volt a 25-ből. Az egyoldali páros t-próba p-értéke 0,5538, a rögzített döntési szint 0,025. A fölény feltétele nem teljesült. A bizonytalanság a rögzített öt feladatra és tesztképekre vonatkozik.
+
+| Kiosztás vagy viszonyítás | Törzsek | Pontosság | Kiegyensúlyozott pontosság | AUC |
+|---|---:|---:|---:|---:|
+| Konszenzus és csak validáció (`p06`) | 3 | 75,003% | 49,829% | 0,7254 |
+| A 25 kiosztás átlaga, a `p06`-ot is beleértve | 3 | 75,029% | 49,929% | 0,7288 |
+| Tanult lineáris becslő (`p08`) | 3 | 75,531% | 50,563% | 0,7365 |
+| Kézi csoport és validáció (`p11`) | 3 | 74,594% | 49,205% | 0,7151 |
+| Gradienskoszinusz, virtuális lépés és elsőrendű affinitás (`p15`) | 3 | 74,577% | 49,289% | 0,7172 |
+| Különálló modellek | 5 | 75,101% | 49,966% | 0,7244 |
+| Teljes megosztás | 1 | 74,665% | 49,633% | 0,7290 |
+
+**Mit választott a konszenzus?** A tíz pár legnagyobb normált gradienskoszinusza 1,208 volt, a küszöb 3. A két külön törzset a validáció alapján a `skinl_derm` és a `fundus` kapta. Az `aml`, a `glaucoma` és a `mammo_mass` közös törzsön maradt. A második és a harmadik helyet mindössze 0,00082 százalékpont választotta el a validációs különbségek rangsorában. Egy-egy fejlesztési mag kihagyásakor tízből négyszer maradt meg a teljes mintán választott kiosztás.
+
+**A másodlagos összevetések leírók.** A rögzített sorrend szerint az elsődleges eredmény miatt a négy másodlagos próbából nem hozunk megerősítő döntést. A [lineáris becslő](https://arxiv.org/abs/2303.14582) a fejlesztési adatokból a `p08` kiosztást választotta, amely a tesztátlag szerint az első helyen végzett. A becslőhöz öt további elrendezés fejlesztési méréseit is felhasználtuk. **Utólagos ellenőrzésben** ez a választás mind a tíz kihagyáskor megmaradt. Az átfedő részhalmazokból általános fölény nem állapítható meg. A virtuális lépéses TAG-változat, a gradienskoszinusz és az [elsőrendű affinitás](https://arxiv.org/abs/2602.18591) ugyanazt a kiosztást választotta.
+
+**Modellméret.** Öt külön törzsről háromra áttérve 55 895 898-ról 33 542 874-re csökkent a tárolt paraméterek száma. A 39,99%-os megtakarítás mind a 25 kiosztásra érvényes. A konszenzus eltérése az öt külön modellhez mérve −0,098 százalékpont (95%-os intervallum −0,609 … +0,413). A tervben nem szerepelt egyenértékűségi határ.
+
+### Érzékenységvizsgálatok a MedMNIST-en
 
 A MedMNIST hat külön indítható sorozata a már látott tesztkészleteken vizsgálja az érzékenységet. Ezek mindegyikében szerepel a 09-es eredeti kiosztás és az adott beállítás fejlesztési mintáján újraszámolt konszenzus. A tanítóméretek összevetéséhez egymásba ágyazott mintákat használunk. Rögzített számú tanítási kör mellett a nagyobb minta több frissítést is jelent.
 
@@ -123,6 +143,8 @@ A repó gyökeréből, Python 3.11 vagy újabb környezetben telepítsd a [függ
 python -m pip install -r requirements.txt
 jupyter notebook notebooks/11_publikacios_ellenorzes.ipynb
 ```
+
+A [13-as füzet](notebooks/13_medimeta_eredmenyek.ipynb) CPU-n ellenőrzi a MedIMeta-vizsgálat [610 mérését és metaadatait](results/vizsgalat_12/medimeta), majd újraszámolja a fő összevetést, a feladatonkénti eltéréseket és a kiválasztás stabilitását. A közös mezőket és a minták lenyomatát csak egyszer tároljuk. Visszaillesztésük után mind a 610 eredeti rekord SHA-256 lenyomata ellenőrizhető. A fájlok a modellek összesített mérőszámait tartalmazzák, a képek és a betanított súlyok nélkül.
 
 A [10-es külön indító](notebooks/kontroll_10_inditas.ipynb) kibontott repót vár Kaggle-bemenetként. Az `elemzés` mód a kész fájlokból számol, az `újratanítás` üres eredménykészlettel indul, a `folytatás` kizárólag a megjelölt mentést használja. Az eredeti öt fájl lenyomatát a [teljes futáslista](kontroll_10_terv.json) rögzíti. A [10-es terv](kontroll_10.yaml) SHA-256 azonosítója a forrásokat és a futáslistát is magában foglaló rekordra vonatkozik.
 
@@ -158,4 +180,5 @@ A `MOD = "adatpróba"` beállítással GPU nélkül ellenőrizheted a csatolt ar
 | [06](notebooks/06_64px_imagenet_elotanitas.ipynb) · [07](notebooks/07_hatekonysag.ipynb) · [08](notebooks/08_transzfer_hasonlosag_es_routing.ipynb) | Előtanítás, erőforrásigény, transzfer és feladathasonlóság |
 | [09](notebooks/09_megerosito_futas.ipynb) · [10](notebooks/10_kontrollkiserlet.ipynb) | Az eredeti vizsgálatok, a fent részletezett értelmezési korlátokkal |
 | [11](notebooks/11_publikacios_ellenorzes.ipynb) · [12](notebooks/12_kulso_vizsgalat.ipynb) | Számszaki ellenőrzés és a külső vizsgálat módszertana |
+| [13](notebooks/13_medimeta_eredmenyek.ipynb) | A MedIMeta-mérések ellenőrzése és a fő eredmények újraszámolása |
 | [Eredeti indító](notebooks/futtatas_kaggle.ipynb) · [10-es eredeti indító](notebooks/futtatas_kaggle_10.ipynb) | A korábbi futásokhoz tartozó változatlan kód |
