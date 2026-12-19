@@ -95,6 +95,8 @@ A 01–08-as füzetek a különálló és közös modellek mellett feladatspecif
 | Négy törzs elsőrendű affinitással | 0,669 | 0,819 | 44,723 | 28,683 |
 | Eredeti négytörzsű kiosztás | 0,675 | 0,819 | 44,723 | 28,546 |
 
+**Pontosítás a 03-as füzethez.** A képi kapus modell 12 532 908, az egyenletesen súlyozó kontroll 12 526 748 paramétert tartalmaz. Méretük közel azonos, a különbség 6160 paraméter. A 10-es vizsgálat A, B és C karjában a paraméterszám pontosan egyezik.
+
 A kisebb modellkészlet elsősorban **tárhelyet takarít meg**. A 4 és a 12 törzsű változatban egy kép ugyanúgy egy törzsön fut át. A [07-es mérés](notebooks/07_hatekonysag.ipynb) mindkettőnél 11,17 millió aktív paramétert és képenként 0,913 milliárd lebegőpontos műveletet mutatott. A fejlesztési alapmodellek összesített modellideje 57,12 perc volt. A 10-es kísérlet 160 tanítása és értékelése együtt 5,16 modellórát igényelt Tesla T4-en, adat-előkészítés nélkül. Párhuzamos futáskor az eltelt idő ettől eltér.
 
 **64 képpont és ImageNet-előtanítás.** A 06-os sorozatban az eredeti `budget4` pontosságkülönbsége a különálló modellekhez mérve +0,57 pont volt (−0,18 … +1,32, korrigált p = 0,2427). Az utólag rekonstruált konszenzus a PathMNIST-et és az OCTMNIST-et választaná külön. Ehhez a választáshoz a 06-os sorozatból nem rendelhető megerősítő teszteredmény. A felbontás és az előtanítás hatása ebben az összevetésben összefonódik.
@@ -133,6 +135,21 @@ Mind a 610 tanítás elkészült. Tíz fejlesztési magon két alapmodellt és �
 
 A MedMNIST hat külön indítható sorozata a már látott tesztkészleteken vizsgálja az érzékenységet. Ezek mindegyikében szerepel a 09-es eredeti kiosztás és az adott beállítás fejlesztési mintáján újraszámolt konszenzus. A tanítóméretek összevetéséhez egymásba ágyazott mintákat használunk. Rögzített számú tanítási kör mellett a nagyobb minta több frissítést is jelent.
 
+## Közösen tanult csoportosítás és szakértőválasztás
+
+A [14-es vizsgálat](notebooks/14_kozos_csoportositas.ipynb) azt méri, hogy a képi jellemzők alapján súlyozott szakértők mellett javít-e a pontosságon a feladatok közös tanulással kialakított besorolása. A korábbi MedMNIST2D-tesztkészleteket használja, ezért feltáró vizsgálat. **A terv és a futtatható program elkészült. A mérések még hátravannak.**
+
+A közös ResNet-18 harmadik és negyedik szakasza után négy csoport közül választunk. Mindegyik csoporthoz három feladat és szintenként két szakértő tartozik. Az első 40 tanítási körben a feladatok pontszámait és a képi kapuk súlyait együttesen tanuljuk. A besorolást ezután rögzítjük, majd 60 körig csak a feladat által használt ág fut. Előrejelzéskor is ismerni kell a feladat azonosítóját. A kiválasztott ágon belül a két szakértő súlya képenként változhat.
+
+| Paraméterkorlát | Belső csatornák | Tanításkor, tanult kiosztással és képi kapuval | Rögzítés után, képi kapuval | Rögzítés után, egyenletes súlyozással |
+|---:|---:|---:|---:|---:|
+| 11 750 000 | 42 | 11 738 332 | 11 738 284 | 11 732 124 |
+| 12 500 000 | 103 | 12 487 900 | 12 487 852 | 12 481 692 |
+
+A fő összevetés a nagyobb keretben tanult besorolást hasonlítja össze ugyanezen besorolás véletlen kezdőállapotának rögzítésével. Mindkét modell képi kaput használ. Magonként egyezik a végső paraméterszám, az induló hálózat, a tanítóminta és a kötegsorrend. A kézi kontroll is azonos végső paraméterszámú. A tanult és a véletlen kiosztás egyenletes szakértősúlyozással is lefut, így mérhető a két döntés kölcsönhatása. A két alapmodell egyetlen közös törzset, illetve tizenkét külön törzset használ.
+
+**Kapcsolódó munkák.** A [tanult elágazás](https://proceedings.mlr.press/v119/guo20e.html), a [paraméterkerethez igazított adapterek](https://openaccess.thecvf.com/content_ICCV_2019/html/Berriel_Budget-Aware_Adapters_for_Multi-Domain_Learning_ICCV_2019_paper.html) és a [kiegyensúlyozott hozzárendelés](https://proceedings.mlr.press/v139/lewis21a.html) korábbi módszerek. A [Mod-Squad](https://arxiv.org/abs/2212.08066) már egy modellen belül tanul feladat–szakértő kapcsolatokat. Itt a feladatok azonos méretű csoportjait és a képi súlyozást két rögzített keretben vizsgáljuk. A hivatkozott módszerekkel szembeni fölényt ez a terv nem teszteli.
+
 ## Futtatás
 
 ### A meglévő eredmények ellenőrzése
@@ -152,7 +169,7 @@ A [10-es külön indító](notebooks/kontroll_10_inditas.ipynb) kibontott repót
 fac36bf8d5c09ac2de80e391b0a931af56db4ba4023ee4e58fb501dfd78dc031
 ```
 
-### Új kísérlet Kaggle-ön
+### A 12-es vizsgálat futtatása Kaggle-ön
 
 1. Importáld a [12-es indítót](notebooks/futtatas_kaggle_12.ipynb). Engedélyezd az internetet, és válassz lehetőleg két T4 gyorsítót. Egy gyorsítóval is használható.
 2. Az első cellában válaszd ki a beállítást. Az alapértelmezés a külső vizsgálat. A forrásfájlok a [rögzített változatból](https://github.com/orsiczako/adaptive-sharing-medmnist/tree/76a65a78349c4a549fcb9f67cf99ffd80bba5ac5) töltődnek le. Az indító a csatolt, egyező lenyomatú helyi példányokat is felismeri.
@@ -170,6 +187,13 @@ A `MOD = "adatpróba"` beállítással GPU nélkül ellenőrizheted a csatolt ar
 | `mobile` | MedMNIST, 64 × 64 | Előtanított MobileNetV3-Small | 200 |
 | `n50`, `n100`, `n200`, `n500` | MedMNIST, 28 × 28 | ResNet-18 előtanítás nélkül | 50, 100, 200, 500 |
 
+### A 14-es vizsgálat indítása Kaggle-ön
+
+1. Importáld a [14-es füzetet](notebooks/14_kozos_csoportositas.ipynb). A teljes mérőprogramot tartalmazza. A 12-es vizsgálat eredményei nélkül is elindítható.
+2. Csatold a 12 eredeti, 28 képpontos MedMNIST-fájlt, vagy engedélyezd a letöltésüket. Az `n200` bemenete újra felhasználható. Ha a Zenodo a Kaggle kérését elutasítja, a saját gépeden futtasd a [MedMNIST_28_letoltes.py](eszkozok/MedMNIST_28_letoltes.py) programot. Windows alatt a parancs `py MedMNIST_28_letoltes.py`. A `MedMNIST_28` mappából a 12 ellenőrzött `.npz` fájlt töltsd fel egy privát adatkészletbe.
+3. Egy vagy két T4 gyorsítóval, `tanítás` módban futtasd az összes cellát. Tíz magon, két kerettel és keretenként öt változattal, valamint magonként két alapmodellel összesen 120 tanítás készül. Az `ellenőrzés` mód képek és GPU nélkül ellenőrzi a programot.
+4. Őrizd meg a `vizsgalat_14.zip` mentést, a Kaggle-verziót és a naplót. A `folytatás` az azonos tervű mentésből indul. A teljes archívum `elemzés` módban képek nélkül is újraszámolható. A mérési terv és a program együttes SHA-256 lenyomata `5c143ef0d9db08636048fa82109eeefeebb0c794bf500123590b03d98c5d0ff5`.
+
 ## Füzetek és források
 
 | Füzet | Szerep |
@@ -181,4 +205,5 @@ A `MOD = "adatpróba"` beállítással GPU nélkül ellenőrizheted a csatolt ar
 | [09](notebooks/09_megerosito_futas.ipynb) · [10](notebooks/10_kontrollkiserlet.ipynb) | Az eredeti vizsgálatok, a fent részletezett értelmezési korlátokkal |
 | [11](notebooks/11_publikacios_ellenorzes.ipynb) · [12](notebooks/12_kulso_vizsgalat.ipynb) | Számszaki ellenőrzés és a külső vizsgálat módszertana |
 | [13](notebooks/13_medimeta_eredmenyek.ipynb) | A MedIMeta-mérések ellenőrzése és a fő eredmények újraszámolása |
+| [14](notebooks/14_kozos_csoportositas.ipynb) | Feladatcsoportok és szakértősúlyok együttes tanulása két paraméterkeretben, önálló indítóval |
 | [Eredeti indító](notebooks/futtatas_kaggle.ipynb) · [10-es eredeti indító](notebooks/futtatas_kaggle_10.ipynb) | A korábbi futásokhoz tartozó változatlan kód |
