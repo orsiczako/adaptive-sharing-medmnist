@@ -190,7 +190,7 @@ A nyers futások, a táblák és az ábrák a [`results/kontroll_10/`](results/k
 ### Fejlesztési futás (`01`–`08`)
 
 A kiírás szerinti összehasonlítás 10 seeden (0–9). A táblázat a legfontosabb modellek átlagát mutatja; a teljes
-táblázat a `results/tables/summary.md`, a páros összehasonlítások 95%-os konfidencia-intervallummal és
+táblázat a `results/tables/summary.csv`, a páros összehasonlítások 95%-os konfidencia-intervallummal és
 Holm-korrekcióval a notebookokban és a `results/tables` többi fájljában találhatók.
 
 | modell | | ACC | AUC | paraméterek (M) | latency (ms / batch) |
