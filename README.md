@@ -258,7 +258,5 @@ mindegyik a közös függvényekkel kezdődik.
   előre rögzített állításokkal.
 - [`10_kontrollkiserlet.ipynb`](notebooks/10_kontrollkiserlet.ipynb): a kiosztás két döntésének vizsgálata azonos,
   4 hálós keretben, véletlen kontrollokkal, új seedeken, előre rögzített állításokkal.
-- [`futtatas_kaggle.ipynb`](notebooks/futtatas_kaggle.ipynb): az összes notebook egy menetben Kaggle-ön, 2 T4
-  GPU-n, a 12 órás korlát miatt több munkamenetre bontva.
 - [`futtatas_kaggle_10.ipynb`](notebooks/futtatas_kaggle_10.ipynb): a kontrollkísérlet Kaggle-ön, 2 T4 GPU-n, a
   rögzített terv lenyomatával.
